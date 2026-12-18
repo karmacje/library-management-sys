@@ -1,33 +1,44 @@
-# library-management-sys
+# Library LKKS
 
-Library LKKS is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+Next.js interface prototype for book-cover scanning, classification, and a shared library catalog.
 
-## Getting Started
+## Run locally
 
-First, run the development server:
-
-```bash
-pnpm install
+```sh
+pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. No AI key, database, or account setup is required for this milestone.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Try the prototype
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Browse Library; select Fiction, then Speculative Fiction. Search and export the filtered CSV.
+2. Open Scan books and Load 8 demo covers. Start Processing to see two sequential chunks, copy merging, a new title, and one unclear-title exception.
+3. Open Needs Attention, correct the title, and save. Check Library for the updated copy count.
+4. Open Import books, load the workbook fixture, approve the missing-copy default, and confirm the preview import. Reloading that fixture in the same session cannot count it twice.
+5. Explore Settings: add/rename/reorder categories, reassign books before category deletion, preview staff invitations, and inspect session activity.
+6. Click the account avatar for the sign-in/sign-out interface preview.
 
-## Learn More
+Image upload and camera capture prepare images locally at a maximum 1280px, JPEG quality 0.82. Real uploaded images receive filename-based mock results; demo covers have preset results. No OCR or classification API requests are sent.
 
-To learn more about Next.js, take a look at the following resources:
+The import preview uses fixture rows to demonstrate the workbook layout, category mapping, and explicit missing-copy approval. Real CSV/Excel file parsing is deferred to integration. Filtered CSV export remains available.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Checks
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```sh
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+```
 
-## Deploy on Vercel
+Tests cover matching normalization, copy merging, missing fields, correction merging, and CSV export escaping.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Prototype boundaries
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+All data changes are in-memory and reset on reload. Uploaded cover blobs are temporary. AI processing, cloud persistence, authentication, invitations, durable import checkpoints, and audit records are simulated. No invitations are sent, no credentials are submitted, and no paid API is configured.
+
+The integrated MVP will use one free-tier native Gemini model for both stages and Supabase for the authoritative shared catalog. It includes the real 9,900+ row CSV/Excel migration with retry-safe chunked commits.
+
+See [approved scope](docs/mvp-scope.md), [design decisions](docs/design-decisions.md), [domain glossary](GLOSSARY.md), and [legacy workbook summary](docs/legacy-workbook-summary.md).
