@@ -40,14 +40,14 @@ import {
 import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";
 import { ImportPreview } from "./import-preview";
+import { createDemoOperations } from "@/lib/demo-operations";
+import { useCoverCamera } from "./use-cover-camera";
 import { TaxonomySettings } from "./taxonomy-settings";
 import {
   type Book,
   type Taxonomy,
   initialBooks,
   initialTaxonomy,
-  keyOf,
-  mergeBooks,
   csvOf,
   textOf,
   download,
@@ -77,10 +77,13 @@ const sample = (index: number, id: string): Book => ({
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function LibraryPrototype() {
+  const [operations] = useState(createDemoOperations);
   const [view, setView] = useState<View>("library");
   const [books, setBooks] = useState<Book[]>(initialBooks);
   const [taxonomy, setTaxonomy] = useState<Taxonomy>(initialTaxonomy);
   const [queue, setQueue] = useState<QueueItem[]>([]);
+  const { camera, cameraReady, cameraError, video, startCamera, closeCamera, capture } =
+    useCoverCamera(addFiles, queue.length + 1);
   const [genre, setGenre] = useState("All Books"),
     [sub, setSub] = useState(""),
     [search, setSearch] = useState(""),
@@ -99,13 +102,7 @@ export function LibraryPrototype() {
   const [login, setLogin] = useState(false),
     [signedIn, setSignedIn] = useState(true),
     [loginEmail, setLoginEmail] = useState("admin@lkks.demo");
-  const [camera, setCamera] = useState(false),
-    [cameraReady, setCameraReady] = useState(false),
-    [cameraError, setCameraError] = useState("");
   const stop = useRef(false),
-    cameraAttempt = useRef(0),
-    stream = useRef<MediaStream | null>(null),
-    video = useRef<HTMLVideoElement>(null),
     fileInput = useRef<HTMLInputElement>(null),
     seen = useRef(new Set<string>()),
     importedSources = useRef(new Set<string>()),
@@ -153,7 +150,6 @@ export function LibraryPrototype() {
   }
   useEffect(
     () => () => {
-      stream.current?.getTracks().forEach((t) => t.stop());
       urls.current.forEach((url) => URL.revokeObjectURL(url));
       if (toastTimer.current) clearTimeout(toastTimer.current);
     },
@@ -307,49 +303,18 @@ export function LibraryPrototype() {
         const incoming: Book[] = [];
         for (const item of valid) {
           if (seen.current.has(item.id)) continue;
-          const book = { ...item.book };
-          const match = booksRef.current.find((b) => keyOf(b) === keyOf(book));
-          if (!match) {
-            const original =
-              snapshot.find((g) => g.name === book.genre) || snapshot[0];
-            if (!original) {
-              setQueue((q) =>
-                q.map((x) =>
-                  x.id === item.id
-                    ? {
-                        ...x,
-                        status: "attention",
-                        issue: "Add a genre and sub-genre before saving.",
-                      }
-                    : x,
-                ),
-              );
-              continue;
-            }
-            book.genre = original.name;
-            book.sub = original.children.includes(book.sub)
-              ? book.sub
-              : original.children[0];
-            const active = taxonomyRef.current.find(
-              (g) => g.id === original.id,
-            );
-            if (!active || !active.children.includes(book.sub)) {
-              setQueue((q) =>
-                q.map((x) =>
-                  x.id === item.id
-                    ? {
-                        ...x,
-                        status: "attention",
-                        issue:
-                          "The selected category changed. Choose an active category.",
-                      }
-                    : x,
-                ),
-              );
-              continue;
-            }
-            book.genre = active.name;
+          const result = operations.categorize(
+            item.book, booksRef.current, snapshot, taxonomyRef.current,
+          );
+          if (!result.book) {
+            setQueue((q) => q.map((x) =>
+              x.id === item.id
+                ? { ...x, status: "attention", issue: result.issue }
+                : x,
+            ));
+            continue;
           }
+          const book = result.book;
           seen.current.add(item.id);
           incoming.push(book);
           release(item.id);
@@ -362,7 +327,7 @@ export function LibraryPrototype() {
           );
         }
         if (incoming.length) {
-          setBooks((current) => mergeBooks(current, incoming));
+          setBooks((current) => operations.saveScans(current, incoming));
           setHistory((h) => [
             `Saved ${incoming.length} simulated scans · ${new Date().toLocaleTimeString()}`,
             ...h,
@@ -415,7 +380,7 @@ export function LibraryPrototype() {
       if (seen.current.has(editQueueId)) return;
       seen.current.add(editQueueId);
       release(editQueueId);
-      setBooks((b) => mergeBooks(b, [updated]));
+      setBooks((b) => operations.saveScans(b, [{ ...updated, id: editQueueId }]));
       setQueue((q) =>
         q.map((item) =>
           item.id === editQueueId
@@ -433,12 +398,7 @@ export function LibraryPrototype() {
         "Correction saved with simulated classification. No image was reprocessed.",
       );
     } else {
-      setBooks((b) =>
-        mergeBooks(
-          b.filter((x) => x.id !== updated.id),
-          [updated],
-        ),
-      );
+      setBooks((b) => operations.correctBook(b, updated));
       notify("Book updated. Matching records were combined automatically.");
     }
     setHistory((h) => [
@@ -446,55 +406,6 @@ export function LibraryPrototype() {
       ...h,
     ]);
     setEditing(null);
-  }
-  async function startCamera() {
-    const attempt = ++cameraAttempt.current;
-    setCamera(true);
-    setCameraError("");
-    setCameraReady(false);
-    try {
-      const next = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" } },
-        audio: false,
-      });
-      if (cameraAttempt.current !== attempt) {
-        next.getTracks().forEach((track) => track.stop());
-        return;
-      }
-      stream.current = next;
-      if (video.current) {
-        video.current.srcObject = next;
-        await video.current.play();
-        setCameraReady(true);
-      }
-    } catch {
-      setCameraError(
-        "Camera access is unavailable. Check browser permissions or upload images instead.",
-      );
-    }
-  }
-  function closeCamera() {
-    cameraAttempt.current++;
-    stream.current?.getTracks().forEach((t) => t.stop());
-    stream.current = null;
-    setCamera(false);
-    setCameraReady(false);
-  }
-  async function capture() {
-    if (!video.current?.videoWidth) return;
-    const canvas = document.createElement("canvas");
-    canvas.width = video.current.videoWidth;
-    canvas.height = video.current.videoHeight;
-    canvas.getContext("2d")?.drawImage(video.current, 0, 0);
-    const blob = await new Promise<Blob | null>((r) =>
-      canvas.toBlob(r, "image/jpeg", 0.9),
-    );
-    if (blob)
-      await addFiles([
-        new File([blob], `Camera cover ${queue.length + 1}.jpg`, {
-          type: "image/jpeg",
-        }),
-      ]);
   }
   async function copyResults() {
     try {
@@ -712,7 +623,9 @@ export function LibraryPrototype() {
                 <div className="catalog-toolbar">
                   <label className="search-field">
                     <Search size={17} />
+                    {/* iOS Chrome autofill adds __gCrUniqueID before hydration. */}
                     <input
+                      suppressHydrationWarning
                       aria-label="Search catalog"
                       placeholder="Search title, author, or publisher…"
                       value={search}
@@ -733,7 +646,9 @@ export function LibraryPrototype() {
                   <div className="toolbar-right">
                     <label className="sort-label">
                       Sort by{" "}
+                      {/* Same browser-injected attribute as the search input. */}
                       <select
+                        suppressHydrationWarning
                         aria-label="Sort books"
                         value={sort}
                         onChange={(e) => {
@@ -1268,7 +1183,7 @@ export function LibraryPrototype() {
               onImport={(source, items) => {
                 if (importedSources.current.has(source)) return;
                 importedSources.current.add(source);
-                setBooks((b) => mergeBooks(b, items));
+                setBooks((b) => operations.importFixture(b, items));
                 notify(
                   "Preview rows added to the session catalog. No cloud import was performed.",
                 );

@@ -4,7 +4,7 @@
 
 These decisions were explicitly accepted by the user after reading PRD v1.6. They amend its original requirements; the source PRD remains unchanged.
 
-- Deliver capture, OCR, automatic classification, exception correction, library browsing, CSV export, and editable taxonomy. Legacy CSV/Excel import of the existing 9,900+ book collection is a required product capability, reiterated by the user after the initial deferral. Its import-preview prototype and integrated implementation sequencing are proposed in docs/mvp-scope.md. Defer the open-source edition and unstructured document import.
+- Deliver capture, OCR, automatic classification, exception correction, library browsing, CSV export, and editable taxonomy. Legacy CSV/Excel import of the existing 9,900+ book collection is a required product capability, reiterated by the user after the initial deferral. Its import-preview prototype and integrated implementation sequencing are approved in docs/mvp-scope.md. Defer the open-source edition and unstructured document import.
 - Use a shared library catalog with individual staff accounts instead of private per-user catalogs.
 - Use book records with title, author, publisher, and copies; do not create separate edition or individual-copy records. Automatically match normalized title + author + publisher against the shared catalog. Matches increment copies; unmatched scans create a record with copies = 1. This latest approval supersedes the earlier no-matching/new-row-per-scan decision. No separate matching screen is required.
 - The latest explicit workflow correction supersedes earlier approval of routine review gates: scan covers, process/extract text, then automatically categorize genres and sub-genres using AI. Manual intervention is limited to unrecognized titles and other AI errors, not routine confirmation of successful results. Successfully extracted and classified records save automatically as each chunk completes.
@@ -30,7 +30,7 @@ These decisions were explicitly accepted by the user after reading PRD v1.6. The
 - Complete each chunk's extraction, classification of new records, and saving before starting the next chunk. Error items are isolated and do not block successful items.
 - Before staging, resize images to a maximum 1280px longest edge at JPEG quality 0.82, preserving aspect ratio and never upscaling. Benchmark smaller sizes later before reducing text readability; Gemini media resolution remains to be selected through representative-cover tests.
 - Require reassignment of affected books before deleting a primary genre or sub-genre; empty categories may be deleted directly.
-- Seed the PRD's default genres and sub-genres, with all categories editable by admins. Adding or renaming categories does not automatically reclassify existing records or trigger AI calls. Renames update the category name shown on linked records without changing their category assignment; deletion requires reassignment.
+- Seed the three approved primary genres and eleven legacy category groups from docs/mvp-scope.md, with all categories editable by admins. Adding or renaming categories does not automatically reclassify existing records or trigger AI calls. Renames update the category name shown on linked records without changing their category assignment; deletion requires reassignment.
 - A recognized title with a successful classification may save automatically even when author or publisher is blank. Missing optional metadata alone does not trigger Needs Attention.
 - Duplicate normalized title/author/publisher triples within one chunk combine automatically, with copies equal to the number of distinct staged scans. Classify each new distinct book once.
 - If correction of an AI error makes a catalog record match another record, combine their copy counts automatically, preserving the existing target's classification and recording the correction. No separate matching screen.
@@ -62,8 +62,8 @@ These decisions were explicitly accepted by the user after reading PRD v1.6. The
 - Sources: https://aistudio.google.com/docs/models and https://aistudio.google.com/docs/pricing#gemini-4-hydrogen.
 - The user's student Google AI subscription is not evidence of API project entitlement or quota; verify the project's API access in AI Studio during configuration.
 
-## Still open
+## Current delivery status
 
-Review docs/mvp-scope.md for consolidated scope and explicitly proposed import behavior. The original workbook/CSV has not yet been inspected; the supplied summary is reference material, not verified row-level data. Import missing-copy handling and source-category mapping require confirmation with that scope before implementation. Do not interpret prior edition-based recommendations as approval of a separate edition or physical-copy data model.
+The consolidated scope and import rules in docs/mvp-scope.md are approved. The interface prototype runs with session-only Catalog data, simulated processing/authentication, and fixture-only import. Real Gemini, Supabase access, durable recovery, and CSV/Excel ingestion remain integration work under spec #1. The supplied workbook has not been inspected; summary ranges are not verified Book or Copies counts. Open-source functionality remains deferred.
 
-The application remains the Next.js starter. These are design decisions, not implemented behavior.
+No ADRs have been written; these notes and the approved scope record the decisions.

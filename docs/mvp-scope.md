@@ -1,4 +1,4 @@
-# Library LKKS: consolidated scope for confirmation
+# Library LKKS: approved consolidated scope
 
 Status: approved by the user on December 18, 2026. Interface prototype implementation authorized on the prototype branch.
 
@@ -11,7 +11,7 @@ This consolidates the interview decisions and supplements PRD v1.6. Later explic
 - Build the Next.js interface using TypeScript, Tailwind CSS, shadcn/ui, and pnpm.
 - Use mock catalog data and clearly labelled simulated AI processing, without requiring live credentials.
 - Screens: capture/staging, processing progress/results, Needs Attention, library, taxonomy settings, and sign-in/admin interface previews.
-- Proposed addition for confirmation: include a legacy import preview/mapping screen using fixtures reflecting the supplied workbook summary. Actual parsing/commit is validated during integration with real source files.
+- Include a legacy import preview/mapping screen using fixtures reflecting the supplied workbook summary. Actual parsing/commit is validated during integration with real source files.
 - Use the approved library layout and mobile behavior.
 
 ### Integrated MVP
@@ -75,29 +75,29 @@ This consolidates the interview decisions and supplements PRD v1.6. Later explic
 - Catalog shows title/author, publisher, copies, and genre/sub-genre; open record details for corrections.
 - Search applies within the selected genre/sub-genre; sort and browse without rendering all 9,900+ rows at once.
 - Start with Non-Fiction, Fiction, and Children's Books; admins may add, rename, reorder, and remove primary genres/sub-genres.
-- Proposed initial sub-genres for confirmation: use the legacy workbook's grouped categories listed below, replacing the earlier generic PRD seed where needed to preserve the existing organization.
+- Approved initial sub-genres: use the legacy workbook's grouped categories listed below, replacing the earlier generic PRD seed where needed to preserve the existing organization.
 - Category renames update linked display names; adding/renaming never launches catalog-wide AI reclassification.
 - Reassign affected books before deletion. A batch uses its starting taxonomy snapshot; a deleted selected category sends affected results to Needs Attention.
 - On mobile, prioritize camera capture, wrap genre controls, and allow horizontal table scrolling instead of squeezing columns.
 
-## 7. Legacy CSV/Excel import: proposed handling for confirmation
+## 7. Legacy CSV/Excel import: approved handling
 
 Source: docs/legacy-workbook-summary.md, supplied by the user. The actual workbook/CSV has not been inspected. Sheet/range counts are not verified record counts.
 
 - Support CSV and Excel workbook inputs (.xlsx/.xls), including both flat exports and this workbook's side-by-side layout. CSV contains one sheet only; a workbook can preserve all three sheets.
 - Each source block has BOOK ID, BOOK TITLE, AUTHOR, PUBLISHER, COPIES; category banner on row 1, headers on row 2, records from row 3.
 - Detect each five-column table independently, ignoring spacer columns, unused sheet extents, and trailing spaces in sheet names.
-- Derive primary genre from sheet context and proposed sub-genre from the block banner. Do not infer a finer category from parenthetical descriptions without review.
+- Derive primary genre from sheet context and approved sub-genre from the block banner. Do not infer a finer category from parenthetical descriptions without review.
 - Preview source-to-taxonomy mappings and allow admin correction before import. Existing structured classifications should not require Gemini processing for all 9,900+ books.
 - Skip fully blank and ID-only placeholder rows; report missing-title rows with other bibliographic content for correction rather than importing blank-title records.
-- Preserve blank authors/publishers. Preserve valid explicit copy quantities. Proposed rule: require an admin-approved default for missing copies, suggesting 1 with a visible affected-row count; never silently invent stock quantities. Reject invalid counts into the import report.
+- Preserve blank authors/publishers. Preserve valid explicit copy quantities. Approved rule: require an admin-approved default for missing copies, suggesting 1 with a visible affected-row count; never silently invent stock quantities. Reject invalid counts into the import report.
 - Treat BOOK ID as source provenance only, since identifiers may repeat between blocks and individual accession tracking is out of scope.
 - Normalize/match using the same catalog key. Sum valid source copies for duplicate records on an intentional first import; checkpoint/import-row identities prevent reruns from adding them again.
-- Show duplicate quantity totals and conflicting classifications before committing. Proposed rule: retain an existing catalog category; unresolved conflicts between new source rows require an import mapping decision without automatic AI reclassification.
+- Show duplicate quantity totals and conflicting classifications before committing. Approved rule: retain an existing catalog category; unresolved conflicts between new source rows require an import mapping decision without automatic AI reclassification.
 - Parse off the main thread; commit in bounded chunks (PRD default 500 rows), with progress, retry/resume, and a downloadable skipped/error report.
 - Retain only the data/checkpoints required for the import; finalized records live in Supabase. Do not place the entire source workbook or catalog in localStorage.
 
-### Proposed legacy category mapping
+### Approved legacy category mapping
 
 | Primary genre | Source category used as sub-genre |
 | --- | --- |
@@ -119,7 +119,7 @@ The summarized data ranges total 10,581 possible data-row positions, including k
 
 - UTF-8 CSV: title, author, publisher, copies, genre, sub_genre; blank missing values, one row per catalog record, respecting search/taxonomy filters.
 - Completed processing results also offer Copy Text, Download .txt, and Download .md without further AI calls.
-- Prototype acceptance: stage sample covers, simulate six-item processing, observe copy merging, correct errors, navigate genres/sub-genres, and export the current view. Proposed import preview demonstrates the legacy mapping and missing-copy decisions.
+- Prototype acceptance: stage sample covers, simulate six-item processing, observe copy merging, correct errors, navigate genres/sub-genres, and export the current view. Approved import preview demonstrates the legacy mapping and missing-copy decisions.
 - Integrated acceptance: validate real images, role-based shared access, retry-safe copy counting, deletion/reassignment behavior, filtered exports, and actual large-file import/reimport recovery.
 - Measure performance on representative data. PRD latency/accuracy figures are targets to test, not unverified guarantees.
 

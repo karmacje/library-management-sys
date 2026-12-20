@@ -31,9 +31,13 @@ pnpm typecheck
 pnpm lint
 pnpm test
 pnpm build
+pnpm exec playwright install chromium
+pnpm test:browser
 ```
 
-Tests cover matching normalization, copy merging, missing fields, correction merging, and CSV export escaping.
+The five helper tests cover matching normalization, copy merging, missing fields, correction merging, and CSV export escaping. The deterministic Playwright journey runs the actual UI against a local server on port 3100, without credentials. It checks two scan chunks, correction, category navigation, filtered CSV contents, and fixture import approval.
+
+Demo application operations live in `lib/demo-operations.ts`; the root coordinates their results with UI state. Camera stream ownership lives in `components/use-cover-camera.ts`. Session receipt guards remain in memory and are not durable persistence. Future integration slices replace the operations with authorized server behavior. `components.json` configures shadcn/ui to reuse the existing Radix/CVA components and shared `cn` helper; existing styling is preserved.
 
 ## Prototype boundaries
 

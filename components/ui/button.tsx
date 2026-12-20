@@ -1,7 +1,6 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { cn } from "@/lib/utils";
 const variants = cva("button", {
   variants: {
     variant: {
@@ -23,7 +22,7 @@ export function Button({
   VariantProps<typeof variants>) {
   return (
     <button
-      className={twMerge(clsx(variants({ variant, size }), className))}
+      className={cn(variants({ variant, size }), className)}
       {...props}
     />
   );
