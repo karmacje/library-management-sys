@@ -41,6 +41,7 @@ import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";
 import { ImportPreview } from "./import-preview";
 import { createDemoOperations } from "@/lib/demo-operations";
+import { useDemoProcessing } from "./use-demo-processing";
 import { useCoverCamera } from "./use-cover-camera";
 import { TaxonomySettings } from "./taxonomy-settings";
 import {
@@ -48,20 +49,13 @@ import {
   type Taxonomy,
   initialBooks,
   initialTaxonomy,
+  mergeBooks,
   csvOf,
   textOf,
   download,
 } from "@/lib/prototype";
 
 type View = "library" | "scan" | "attention" | "import" | "settings";
-type QueueItem = {
-  id: string;
-  label: string;
-  preview?: string;
-  book: Book;
-  status: "queued" | "extracting" | "classifying" | "saved" | "attention";
-  issue?: string;
-};
 const navigation = [
   { id: "scan" as const, label: "Scan books", icon: ScanLine },
   { id: "library" as const, label: "Library", icon: Library },
@@ -74,53 +68,44 @@ const sample = (index: number, id: string): Book => ({
   id,
   copies: 1,
 });
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function LibraryPrototype() {
   const [operations] = useState(createDemoOperations);
   const [view, setView] = useState<View>("library");
   const [books, setBooks] = useState<Book[]>(initialBooks);
   const [taxonomy, setTaxonomy] = useState<Taxonomy>(initialTaxonomy);
-  const [queue, setQueue] = useState<QueueItem[]>([]);
-  const { camera, cameraReady, cameraError, video, startCamera, closeCamera, capture } =
+  const [history, setHistory] = useState<string[]>([]);
+  const processing = useDemoProcessing({
+    books, taxonomy, onBooks: setBooks, release, notify,
+    onSaved: (count) => setHistory((h) => [`Saved ${count} simulated scans · ${new Date().toLocaleTimeString()}`, ...h]),
+  });
+  const { queue, setQueue, queueRef, running, paused, stage, progress, total, process } = processing;
+  const { camera, cameraReady, cameraError, cameraReplacement, capturing, video, startCamera, closeCamera, capture } =
     useCoverCamera(addFiles, queue.length + 1);
   const [genre, setGenre] = useState("All Books"),
     [sub, setSub] = useState(""),
     [search, setSearch] = useState(""),
     [sort, setSort] = useState("title"),
     [page, setPage] = useState(1);
+  const [preparingImages, setPreparingImages] = useState(0);
+  const [editMode, setEditMode] = useState<"text" | "category">("text");
+  const [savingEdit, setSavingEdit] = useState(false);
   const [editing, setEditing] = useState<Book | null>(null),
     [editQueueId, setEditQueueId] = useState<string | null>(null),
     [deleteConfirm, setDeleteConfirm] = useState(false),
     [formError, setFormError] = useState("");
-  const [running, setRunning] = useState(false),
-    [stage, setStage] = useState(""),
-    [progress, setProgress] = useState(0),
-    [total, setTotal] = useState(0),
-    [toast, setToast] = useState(""),
+  const [toast, setToast] = useState(""),
     [mobileMenu, setMobileMenu] = useState(false);
   const [login, setLogin] = useState(false),
     [signedIn, setSignedIn] = useState(true),
     [loginEmail, setLoginEmail] = useState("admin@lkks.demo");
-  const stop = useRef(false),
-    fileInput = useRef<HTMLInputElement>(null),
-    seen = useRef(new Set<string>()),
+  const fileInput = useRef<HTMLInputElement>(null),
+    replacementInput = useRef<HTMLInputElement>(null),
+    replacementTarget = useRef<string | null>(null),
     importedSources = useRef(new Set<string>()),
     urls = useRef(new Set<string>()),
+    mounted = useRef(true),
     toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const booksRef = useRef(books);
-  const taxonomyRef = useRef(taxonomy);
-  const queueRef = useRef(queue);
-  useEffect(() => {
-    booksRef.current = books;
-  }, [books]);
-  useEffect(() => {
-    taxonomyRef.current = taxonomy;
-  }, [taxonomy]);
-  useEffect(() => {
-    queueRef.current = queue;
-  }, [queue]);
-  const [history, setHistory] = useState<string[]>([]);
   const attention = queue.filter((q) => q.status === "attention");
   const pending = queue.filter((q) => q.status === "queued");
   const filtered = books
@@ -148,21 +133,23 @@ export function LibraryPrototype() {
     setView(next);
     setMobileMenu(false);
   }
-  useEffect(
-    () => () => {
-      urls.current.forEach((url) => URL.revokeObjectURL(url));
+  useEffect(() => {
+    mounted.current = true;
+    const imageURLs = urls.current;
+    return () => {
+      mounted.current = false;
+      imageURLs.forEach((url) => URL.revokeObjectURL(url));
       if (toastTimer.current) clearTimeout(toastTimer.current);
-    },
-    [],
-  );
+    };
+  }, []);
   useEffect(() => {
     function warn(e: BeforeUnloadEvent) {
-      if (queueRef.current.some((q) => q.status !== "saved"))
+      if (preparingImages > 0 || queueRef.current.some((q) => q.status !== "saved"))
         e.preventDefault();
     }
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, []);
+  }, [queueRef, preparingImages]);
   function release(id: string) {
     const item = queueRef.current.find((q) => q.id === id);
     if (item?.preview) {
@@ -209,7 +196,35 @@ export function LibraryPrototype() {
       "8 sample covers added. Two copies of Dune demonstrate automatic merging.",
     );
   }
-  async function addFiles(files: FileList | File[]) {
+  function addExceptionSamples() {
+    const fixtures = [
+      { title: "Café Astronomy", preset: "low-confidence" as const },
+      { title: "Unreadable cover", preset: "unreadable" as const },
+      { title: "Desk photo", preset: "non-book" as const },
+      { title: "Island Stories", preset: "category-error" as const },
+      { title: "Blank Metadata Book", preset: "normal" as const },
+    ];
+    setQueue((items) => [...items, ...fixtures.map((fixture) => {
+      const id = crypto.randomUUID();
+      return { id, label: fixture.title, preset: fixture.preset, book: { ...sample(0, id), title: fixture.title, author: "", publisher: "" }, status: "queued" as const };
+    })]);
+    notify("5 exception-demo covers added. Scenarios are simulated, not measured AI results.");
+  }
+  function canReplace(id: string) {
+    const item = queueRef.current.find((entry) => entry.id === id);
+    return !!item && (item.status === "attention" || (item.status === "queued" && !processing.isActive(id)));
+  }
+  function replaceCover(id: string, cameraInput = false) {
+    if (!canReplace(id)) return;
+    if (cameraInput) {
+      void startCamera(id);
+    } else {
+      replacementTarget.current = id;
+      replacementInput.current?.click();
+    }
+  }
+  async function addFiles(files: FileList | File[], replaceId?: string, isCurrent: () => boolean = () => true) {
+    if (replaceId && !canReplace(replaceId)) return;
     const accepted = Array.from(files).filter((f) =>
       ["image/jpeg", "image/png", "image/webp"].includes(f.type),
     );
@@ -217,145 +232,71 @@ export function LibraryPrototype() {
       notify("Choose JPG, PNG, or WebP cover images.");
       return;
     }
-    for (const file of accepted) {
-      if (file.size > 25 * 1024 * 1024) {
-        notify(`${file.name} exceeds the 25 MB prototype limit.`);
-        continue;
-      }
-      try {
-        const bitmap = await createImageBitmap(file);
-        const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(bitmap.width * scale);
-        canvas.height = Math.round(bitmap.height * scale);
-        canvas
-          .getContext("2d")
-          ?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-        bitmap.close();
-        const blob = await new Promise<Blob | null>((r) =>
-          canvas.toBlob(r, "image/jpeg", 0.82),
-        );
-        if (!blob) throw new Error("Cannot prepare image");
-        const url = URL.createObjectURL(blob);
-        urls.current.add(url);
-        const id = crypto.randomUUID();
-        setQueue((q) => [
-          ...q,
-          {
-            id,
-            label: file.name,
-            preview: url,
-            book: {
-              ...sample(0, id),
-              title: file.name.replace(/\.[^.]+$/, "").replace(/[_-]/g, " "),
-              author: "",
-              publisher: "",
-            },
-            status: "queued",
-          },
-        ]);
-      } catch {
-        notify(`Could not prepare ${file.name}. Try another image.`);
-      }
-    }
-    if (accepted.length)
-      notify(
-        "Covers prepared locally. Uploaded images receive filename-based mock results, not real OCR.",
-      );
-  }
-  function setStatuses(ids: string[], status: QueueItem["status"]) {
-    setQueue((q) =>
-      q.map((item) => (ids.includes(item.id) ? { ...item, status } : item)),
-    );
-  }
-  async function process() {
-    if (running || !pending.length) return;
-    const batch = pending.map((q) => ({ ...q }));
-    const snapshot = taxonomy.map((g) => ({ ...g, children: [...g.children] }));
-    stop.current = false;
-    setRunning(true);
-    setProgress(0);
-    setTotal(batch.length);
+    setPreparingImages((count) => count + 1);
     try {
-      for (let offset = 0; offset < batch.length; offset += 6) {
-        if (stop.current) break;
-        const chunk = batch.slice(offset, offset + 6),
-          ids = chunk.map((q) => q.id),
-          chunkNumber = Math.floor(offset / 6) + 1;
-        setStage(
-          `Chunk ${chunkNumber} of ${Math.ceil(batch.length / 6)} · Extracting cover text`,
-        );
-        setStatuses(ids, "extracting");
-        await wait(950);
-        const valid = chunk.filter((q) => !q.issue);
-        setStatuses(
-          chunk.filter((q) => q.issue).map((q) => q.id),
-          "attention",
-        );
-        setStage(
-          `Chunk ${chunkNumber} of ${Math.ceil(batch.length / 6)} · Categorizing new titles`,
-        );
-        setStatuses(
-          valid.map((q) => q.id),
-          "classifying",
-        );
-        await wait(850);
-        const incoming: Book[] = [];
-        for (const item of valid) {
-          if (seen.current.has(item.id)) continue;
-          const result = operations.categorize(
-            item.book, booksRef.current, snapshot, taxonomyRef.current,
+      let prepared = 0;
+      for (const file of replaceId ? accepted.slice(0, 1) : accepted) {
+        if (file.size > 25 * 1024 * 1024) {
+          notify(`${file.name} exceeds the 25 MB prototype limit.`);
+          continue;
+        }
+        try {
+          const bitmap = await createImageBitmap(file);
+          if (!mounted.current || !isCurrent()) { bitmap.close(); return; }
+          const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+          canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+          try {
+            const context = canvas.getContext("2d");
+            if (!context) throw new Error("Cannot prepare image");
+            context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          } finally { bitmap.close(); }
+          const blob = await new Promise<Blob | null>((r) =>
+            canvas.toBlob(r, "image/jpeg", 0.82),
           );
-          if (!result.book) {
-            setQueue((q) => q.map((x) =>
-              x.id === item.id
-                ? { ...x, status: "attention", issue: result.issue }
-                : x,
-            ));
-            continue;
+          if (!mounted.current || !isCurrent()) return;
+          if (!blob) throw new Error("Cannot prepare image");
+          if (replaceId && !canReplace(replaceId)) {
+            notify("That cover is already processing or was removed. Its replacement was not staged.");
+            return;
           }
-          const book = result.book;
-          seen.current.add(item.id);
-          incoming.push(book);
-          release(item.id);
-          setQueue((q) =>
-            q.map((x) =>
-              x.id === item.id
-                ? { ...x, book, status: "saved", preview: undefined }
-                : x,
-            ),
-          );
+          const url = URL.createObjectURL(blob);
+          urls.current.add(url);
+          const id = crypto.randomUUID();
+          const item = {
+            id, label: file.name, preview: url,
+            book: { ...sample(0, id), title: file.name.replace(/\.[^.]+$/, "").replace(/[_-]/g, " "), author: "", publisher: "" },
+            status: "queued" as const,
+          };
+          if (replaceId) {
+            release(replaceId);
+            setQueue((q) => q.map((previous) => previous.id === replaceId ? item : previous));
+          } else setQueue((q) => [...q, item]);
+          prepared++;
+        } catch {
+          if (mounted.current) notify(`Could not prepare ${file.name}. Try another image.`);
         }
-        if (incoming.length) {
-          setBooks((current) => operations.saveScans(current, incoming));
-          setHistory((h) => [
-            `Saved ${incoming.length} simulated scans · ${new Date().toLocaleTimeString()}`,
-            ...h,
-          ]);
-        }
-        setProgress(Math.min(offset + 6, batch.length));
       }
-      setStage(
-        stop.current
-          ? "Stopped after the current chunk. Remaining covers are still queued."
-          : "Batch complete. Successful records are in your library.",
-      );
-      notify(
-        stop.current
-          ? "Processing stopped safely."
-          : "Simulated batch complete. No Gemini requests were made.",
-      );
+      if (prepared) {
+        notify(replaceId
+          ? "Only the selected cover was replaced. Start Processing to extract its new image."
+          : "Covers prepared locally. Uploaded images receive filename-based mock results, not real OCR.");
+        if (replaceId && cameraReplacement === replaceId) closeCamera();
+      }
     } finally {
-      setRunning(false);
+      if (mounted.current) setPreparingImages((count) => count - 1);
     }
   }
-  function openBook(book: Book, queueId: string | null = null) {
+  function openBook(book: Book, queueId: string | null = null, mode: "text" | "category" = "text") {
+    setEditMode(mode);
     setEditing({ ...book });
     setEditQueueId(queueId);
     setFormError("");
     setDeleteConfirm(false);
   }
-  function saveEdit() {
+  async function saveEdit() {
+    if (savingEdit) return;
     if (!editing) return;
     if (!editing.title.trim()) {
       setFormError("A title is required.");
@@ -377,26 +318,11 @@ export function LibraryPrototype() {
       publisher: editing.publisher.trim(),
     };
     if (editQueueId) {
-      if (seen.current.has(editQueueId)) return;
-      seen.current.add(editQueueId);
-      release(editQueueId);
-      setBooks((b) => operations.saveScans(b, [{ ...updated, id: editQueueId }]));
-      setQueue((q) =>
-        q.map((item) =>
-          item.id === editQueueId
-            ? {
-                ...item,
-                book: updated,
-                status: "saved",
-                issue: undefined,
-                preview: undefined,
-              }
-            : item,
-        ),
-      );
-      notify(
-        "Correction saved with simulated classification. No image was reprocessed.",
-      );
+      setSavingEdit(true);
+      try {
+        const saved = await processing.correctItem(editQueueId, updated, editMode === "category");
+        if (!saved) return;
+      } finally { setSavingEdit(false); }
     } else {
       setBooks((b) => operations.correctBook(b, updated));
       notify("Book updated. Matching records were combined automatically.");
@@ -405,21 +331,21 @@ export function LibraryPrototype() {
       `Admin corrected “${updated.title}” · ${new Date().toLocaleTimeString()}`,
       ...h,
     ]);
-    setEditing(null);
+    setEditing((current) => current?.id === updated.id ? null : current);
   }
   async function copyResults() {
     try {
       await navigator.clipboard.writeText(
-        textOf(queue.filter((q) => q.status === "saved").map((q) => q.book)),
+        textOf(resultBooks),
       );
       notify("Batch results copied.");
     } catch {
       notify("Clipboard unavailable. Use Download .txt instead.");
     }
   }
-  const resultBooks = queue
-    .filter((q) => q.status === "saved")
-    .map((q) => q.book);
+  const savedCovers = queue.filter((q) => q.status === "saved");
+  const resultBooks = mergeBooks([], savedCovers.map((q) => q.book));
+  const processedCovers = queue.filter((q) => q.processed).length;
   return (
     <div className="app-shell">
       <aside className={`sidebar ${mobileMenu ? "is-open" : ""}`}>
@@ -811,10 +737,24 @@ export function LibraryPrototype() {
                   </h1>
                   <p>Capture now. Organize a whole batch in one go.</p>
                 </div>
-                <Button variant="outline" onClick={addSamples}>
-                  <Sparkles size={16} />
-                  Load 8 demo covers
-                </Button>
+                <div className="button-row">
+                  <Button variant="outline" onClick={addSamples}>
+                    <Sparkles size={16} /> Load 8 demo covers
+                  </Button>
+                  <Button variant="outline" onClick={addExceptionSamples}>Load exception demo</Button>
+                </div>
+              </div>
+              <div className="demo-controls section-card">
+                <label>
+                  Demo request scenario
+                  <select value={processing.scenario} disabled={running || paused}
+                    onChange={(e) => processing.setScenario(e.target.value as "normal" | "service" | "quota")}>
+                    <option value="normal">Normal processing</option>
+                    <option value="service">Service failure after extraction</option>
+                    <option value="quota">Free-tier quota pause after extraction</option>
+                  </select>
+                </label>
+                <p>Simulate a new-title categorization pause on chunk two, or on the only chunk. Existing Books save without classification. Retry waits two seconds; no provider is contacted.</p>
               </div>
               <div className="scan-grid">
                 <section
@@ -848,6 +788,7 @@ export function LibraryPrototype() {
                   <small>
                     JPG, PNG, WebP · compressed locally · images stay in memory
                   </small>
+                  {preparingImages > 0 && <p role="status" aria-label="Image preparation">Preparing images locally…</p>}
                   <input
                     ref={fileInput}
                     type="file"
@@ -905,20 +846,19 @@ export function LibraryPrototype() {
                     </p>
                   </div>
                   <div className="button-row">
-                    {running ? (
+                    {running || paused ? (
                       <Button
                         variant="outline"
                         onClick={() => {
-                          stop.current = true;
-                          notify("Stopping after this chunk finishes.");
+                          processing.stopProcessing();
                         }}
                       >
                         <Square size={14} />
-                        Stop after chunk
+                        {paused ? "Stop batch" : "Stop after chunk"}
                       </Button>
                     ) : (
                       <Button
-                        disabled={!pending.length}
+                        disabled={!pending.length || preparingImages > 0}
                         onClick={() => void process()}
                       >
                         <Sparkles size={16} />
@@ -929,10 +869,10 @@ export function LibraryPrototype() {
                   </div>
                 </div>
                 {(running || stage) && (
-                  <div className="processing-status">
+                  <div className="processing-status" role="status" aria-label="Batch status">
                     <div>
                       <span>
-                        {running ? (
+                        {running || paused ? (
                           <LoaderCircle className="spin" size={16} />
                         ) : (
                           <CheckCheck size={16} />
@@ -945,6 +885,11 @@ export function LibraryPrototype() {
                     </div>
                     <progress value={progress} max={total || 1} />
                     <small>Simulated processing · no API requests</small>
+                    {paused && (
+                      <Button disabled={!processing.retryReady} onClick={processing.retry}>
+                        Retry categorization
+                      </Button>
+                    )}
                   </div>
                 )}
                 {!queue.length ? (
@@ -977,9 +922,7 @@ export function LibraryPrototype() {
                             >
                               <BookOpen size={21} />
                               <strong>
-                                {item.status === "attention"
-                                  ? "Unclear title"
-                                  : item.book.title}
+                                {item.book.title || "Unreadable title"}
                               </strong>
                               <small>{item.book.author}</small>
                             </div>
@@ -987,7 +930,7 @@ export function LibraryPrototype() {
                           <span className="cover-index">
                             {String(index + 1).padStart(2, "0")}
                           </span>
-                          {item.status === "queued" && (
+                          {item.status === "queued" && !processing.isActive(item.id) && (
                             <button
                               className="cover-remove"
                               aria-label={`Remove cover ${index + 1}`}
@@ -1015,6 +958,8 @@ export function LibraryPrototype() {
                                 <TriangleAlert size={12} />
                                 Needs Attention
                               </>
+                            ) : item.status === "paused" ? (
+                              "Paused · extracted text retained"
                             ) : item.status === "queued" ? (
                               "Ready to process"
                             ) : (
@@ -1026,13 +971,16 @@ export function LibraryPrototype() {
                               </>
                             )}
                           </span>
+                          {item.status === "queued" && !processing.isActive(item.id) && (
+                            <button onClick={() => replaceCover(item.id)}>Replace cover</button>
+                          )}
                           {item.status === "attention" && (
                             <button
                               onClick={() =>
-                                openBook({ ...item.book, title: "" }, item.id)
+                                openBook(item.book, item.id, item.review === "category" ? "category" : "text")
                               }
                             >
-                              Correct result <ArrowRight size={12} />
+                              {item.review === "category" ? "Choose category" : "Correct result"} <ArrowRight size={12} />
                             </button>
                           )}
                         </div>
@@ -1044,7 +992,7 @@ export function LibraryPrototype() {
                   <div className="batch-exports">
                     <span>
                       <CheckCheck size={16} />
-                      {resultBooks.length} covers processed
+                      {processedCovers} covers processed · {savedCovers.length} saved · {attention.length} Needs Attention
                     </span>
                     <Button
                       size="sm"
@@ -1137,6 +1085,7 @@ export function LibraryPrototype() {
                     <article
                       className="section-card attention-item"
                       key={item.id}
+                      aria-label={item.label}
                     >
                       <div className="attention-icon">
                         <TriangleAlert size={22} />
@@ -1151,6 +1100,8 @@ export function LibraryPrototype() {
                         </small>
                       </div>
                       <div className="button-row">
+                        <Button variant="outline" onClick={() => replaceCover(item.id)}>Replace cover</Button>
+                        <Button variant="outline" onClick={() => replaceCover(item.id, true)}>Retake cover</Button>
                         <Button
                           variant="outline"
                           onClick={() => {
@@ -1162,10 +1113,10 @@ export function LibraryPrototype() {
                         </Button>
                         <Button
                           onClick={() =>
-                            openBook({ ...item.book, title: "" }, item.id)
+                            openBook(item.book, item.id, item.review === "category" ? "category" : "text")
                           }
                         >
-                          Correct result
+                          {item.review === "category" ? "Choose category" : "Correct result"}
                           <ArrowRight size={15} />
                         </Button>
                       </div>
@@ -1230,15 +1181,23 @@ export function LibraryPrototype() {
           </button>
         </div>
       )}
+      <input ref={replacementInput} type="file" accept="image/jpeg,image/png,image/webp" hidden
+        aria-label="Replace selected cover"
+        onChange={(e) => {
+          const id = replacementTarget.current;
+          replacementTarget.current = null;
+          if (id && e.target.files?.length) void addFiles(e.target.files, id);
+          e.target.value = "";
+        }} />
       <Dialog
         open={!!editing}
         onOpenChange={(open) => {
           if (!open) setEditing(null);
         }}
-        title={editQueueId ? "Correct extraction" : "Book details"}
+        title={editQueueId ? (editMode === "category" ? "Correct category" : "Correct extraction") : "Book details"}
         description={
           editQueueId
-            ? "Correct the uncertain text. Classification will be simulated using the selected category."
+            ? (editMode === "category" ? "Choose a category and save directly without another AI stage." : "Correct the uncertain text to resume simulated categorization without image extraction.")
             : "Changes apply to this catalog record and its copies. Prototype changes are session-only."
         }
       >
@@ -1246,7 +1205,7 @@ export function LibraryPrototype() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              saveEdit();
+              void saveEdit();
             }}
             className="edit-form"
           >
@@ -1254,6 +1213,7 @@ export function LibraryPrototype() {
               Book title
               <input
                 autoFocus
+                disabled={savingEdit || (!!editQueueId && editMode === "category")}
                 value={editing.title}
                 onChange={(e) =>
                   setEditing({ ...editing, title: e.target.value })
@@ -1266,6 +1226,7 @@ export function LibraryPrototype() {
               <label>
                 Author
                 <input
+                  disabled={savingEdit || (!!editQueueId && editMode === "category")}
                   value={editing.author}
                   onChange={(e) =>
                     setEditing({ ...editing, author: e.target.value })
@@ -1275,6 +1236,7 @@ export function LibraryPrototype() {
               <label>
                 Publisher
                 <input
+                  disabled={savingEdit || (!!editQueueId && editMode === "category")}
                   value={editing.publisher}
                   onChange={(e) =>
                     setEditing({ ...editing, publisher: e.target.value })
@@ -1286,6 +1248,7 @@ export function LibraryPrototype() {
               <label>
                 Genre
                 <select
+                  aria-label="Genre"
                   value={editing.genre}
                   onChange={(e) =>
                     setEditing({
@@ -1305,6 +1268,7 @@ export function LibraryPrototype() {
               <label>
                 Sub-genre
                 <select
+                  aria-label="Sub-genre"
                   value={editing.sub}
                   onChange={(e) =>
                     setEditing({ ...editing, sub: e.target.value })
@@ -1324,7 +1288,8 @@ export function LibraryPrototype() {
                 type="number"
                 min={1}
                 step={1}
-                value={editing.copies}
+                disabled={!!editQueueId || savingEdit}
+                value={editQueueId ? 1 : editing.copies}
                 onChange={(e) =>
                   setEditing({ ...editing, copies: Number(e.target.value) })
                 }
@@ -1371,8 +1336,8 @@ export function LibraryPrototype() {
               >
                 Cancel
               </Button>
-              <Button type="submit">
-                {editQueueId ? "Correct & save" : "Save changes"}
+              <Button type="submit" disabled={savingEdit}>
+                {savingEdit ? "Categorizing corrected text…" : editQueueId ? (editMode === "category" ? "Save category" : "Correct & save") : "Save changes"}
                 <Check size={15} />
               </Button>
             </div>
@@ -1384,9 +1349,10 @@ export function LibraryPrototype() {
         onOpenChange={(open) => {
           if (!open) closeCamera();
         }}
-        title="Capture a cover"
+        title={cameraReplacement ? "Retake cover" : "Capture a cover"}
         description="Frame one book cover at a time. Images are prepared locally and never sent to AI in this prototype."
       >
+        {preparingImages > 0 && <p role="status" aria-label="Image preparation">Preparing images locally…</p>}
         <div className="camera-view">
           <video ref={video} playsInline muted autoPlay />
           {cameraError && <p role="alert">{cameraError}</p>}
@@ -1395,7 +1361,7 @@ export function LibraryPrototype() {
           <Button variant="outline" onClick={closeCamera}>
             Done
           </Button>
-          <Button disabled={!cameraReady} onClick={() => void capture()}>
+          <Button disabled={!cameraReady || capturing} onClick={() => void capture()}>
             <Camera size={16} />
             Capture cover
           </Button>

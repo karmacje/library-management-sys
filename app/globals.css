@@ -2428,3 +2428,79 @@ progress::-moz-progress-bar {
     scroll-behavior: auto !important;
   }
 }
+.demo-controls { margin-bottom: 20px; }
+.demo-controls label { display: grid; gap: 8px; max-width: 420px; font-weight: 550; }
+.demo-controls select { width: 100%; padding: 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--foreground); }
+.demo-controls p { margin-top: 10px; color: var(--muted); font-size: 12px; }
+.attention-item { flex-wrap: wrap; }
+.attention-item .button-row { flex-wrap: wrap; max-width: 100%; flex-shrink: 1; }
+.status-paused { border-color: #b29350; }
+.status-paused .cover-caption > span { color: #936b25; }
+.processing-status > .button { margin-top: 10px; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --background: #111b16;
+    --foreground: #e0eae2;
+    --paper: #1a2921;
+    --muted: #b4c2b7;
+    --line: #3b5041;
+    --green: #98caa6;
+    --green-dark: #b4d9bf;
+    --tint: #253d2d;
+  }
+  .topbar, .catalog-panel, .section-card, .cover-card, .flow-card,
+  .dialog-content, .search-field, .pagination button, .import-stats > div,
+  .upload-zone, .toast, .cover-index, .cover-remove, input, select, textarea {
+    background: var(--paper);
+    color: var(--foreground);
+    border-color: var(--line);
+  }
+  p, small, .eyebrow, .nav-item, .dialog-description, .sidebar-label, .brand-caption,
+  .profile strong, .profile small, .page-heading p, .section-heading p,
+  .upload-zone p, .upload-zone small, .flow-card p, .flow-card .simulation-note,
+  .prototype-card p, .prototype-card > span:last-child,
+  .breadcrumb, .button-outline, .button-ghost, .catalog-summary div > span:last-child,
+  .summary-note, .subgenre-tabs, .subgenre-tabs button, .genre-tabs b,
+  .sort-label, .sort-label select, .results-label, .author, .publisher,
+  .subcategory, .table-footer, .footer-note, .workspace-footer,
+  .cover-caption > span, .quiet-warning, .queue-empty,
+  .processing-status > div, .processing-status small,
+  .attention-item p, .attention-item small, .batch-exports > span {
+    color: var(--muted);
+  }
+  .book-link, .results-label strong, .breadcrumb strong, .upload-zone h2,
+  .flow-card h3, .cover-caption > strong { color: var(--foreground); }
+  .prototype-card, .prototype-banner, .demo-badge, .genre-tabs,
+  .subgenre-tabs, .cover-visual, .processing-status,
+  .workbook-blocks > div, .account-card {
+    background: var(--tint);
+    color: var(--foreground);
+    border-color: var(--line);
+  }
+  .book-table th, .book-table tr:hover td, .nav-item:hover,
+  .button-outline:hover, .button-ghost:hover, .icon-button:hover,
+  .subgenre-tabs button.active, .genre-tabs button.active {
+    background: var(--tint);
+    color: var(--foreground);
+    border-color: var(--line);
+  }
+  .book-table td, .book-table th, .cover-card, .button-outline,
+  .genre-tabs, .subgenre-tabs, .prototype-card { border-color: var(--line); }
+  .nav-item.selected, .genre-label, .copy-count, .pill, .summary-icon,
+  .large-icon, .avatar, .nav-count.neutral, .mock-label {
+    background: var(--tint);
+    color: var(--green);
+  }
+  .button-primary, .brand-mark { background: var(--green); color: #14251a; }
+  .button-primary:hover { background: var(--green-dark); }
+  .mock-cover small { color: inherit; }
+  .status-attention, .status-paused { border-color: #b69c60; }
+  .status-attention .cover-caption > span, .status-paused .cover-caption > span,
+  .cover-caption > button { color: #e7c27d; }
+  .status-saved .cover-caption > span { color: var(--green); }
+  .attention-icon, .missing-copies, .delete-warning { background: #3d3220; color: #f0d29d; }
+  .error-text { color: #ffb4ac; }
+  :focus-visible { outline-color: var(--green); }
+}
