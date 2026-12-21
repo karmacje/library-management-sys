@@ -1,0 +1,22 @@
+-- Run manually as the database owner AFTER applying the migration and creating
+-- the first confirmed email/password user in Supabase Auth. This is not an app
+-- endpoint or automatic signup trigger. Replace only the email placeholder.
+do $$
+declare
+  owner_email text := 'REPLACE_WITH_EXISTING_ADMIN_EMAIL';
+  candidates uuid[];
+  owner_id uuid;
+  target_library_id uuid := '00000000-0000-4000-8000-000000000001';
+begin
+  select array_agg(id) into candidates from auth.users where lower(email)=lower(owner_email);
+  if coalesce(cardinality(candidates),0) <> 1 then
+    raise exception 'Create exactly one confirmed Auth user with the selected email first';
+  end if;
+  owner_id := candidates[1];
+  if exists (select 1 from public.library_members m where m.library_id=target_library_id and m.role='admin' and m.user_id<>owner_id) then
+    raise exception 'An initial Admin already exists. Use the authorized membership workflow for later changes';
+  end if;
+  insert into public.library_members(library_id,user_id,role) values (target_library_id,owner_id,'admin')
+  on conflict (library_id,user_id) do update set role='admin';
+end;
+$$;

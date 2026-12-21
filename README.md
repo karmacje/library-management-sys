@@ -9,7 +9,9 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open http://localhost:3000. No AI key, database, or account setup is required for this milestone.
+Open http://localhost:3000 for the credential-free demo. Open `/catalog` (or Shared Catalog in the demo navigation) for the read-only Supabase-connected Catalog. If it is not configured, the app explains that setup is needed rather than showing sample data as a real Catalog.
+
+See [Supabase setup](docs/supabase-setup.md) for versioned migrations, RLS, the approved taxonomy seed, first-Admin bootstrap, `.env.local` values, and live verification. The owner supplies the project and credentials; no cloud setup is performed automatically. The checked-in `.env.example` contains placeholders only.
 
 ## Try the prototype
 
@@ -33,8 +35,10 @@ pnpm build
 pnpm typecheck
 pnpm lint
 pnpm test
+pnpm test:db
 pnpm exec playwright install chromium
 pnpm test:browser
+pnpm test:connected
 ```
 
 Run build before standalone typecheck so generated Next.js route types are stable. Stop the dev server before the default browser command, or reuse the running app in PowerShell:
@@ -45,14 +49,20 @@ pnpm test:browser
 Remove-Item Env:PLAYWRIGHT_BASE_URL
 ```
 
+The connected browser suite uses the latest production build on port 3110 and an isolated Auth/PostgREST HTTP fixture on port 54329. It exercises the real SDK, cookies, server membership checks, and migration SQL/RLS; it does not prove hosted Supabase configuration. `test:db` uses isolated PGlite PostgreSQL and supplies the Supabase Auth UID/role contract. No real credentials are used by either suite.
+
 The five helper tests cover matching normalization, copy merging, missing fields, correction merging, and CSV export escaping. The Playwright journeys use the actual UI without credentials: six-item chunks, aggregation, exceptions/corrections, replacement/retake, Stop, new batch membership, service/quota retry, filtered exports, fixture import approval, browser-injected hydration attributes, mobile keyboard/navigation, light/dark presentation, and portrait/landscape/no-upscale image preparation. Camera tests supply a controlled browser media stream or permission error; physical camera quality, representative-cover readability, and real AI accuracy still need device/live validation.
 
 Demo application operations live in `lib/demo-operations.ts`; the root coordinates their results with UI state. Batch orchestration, extracted-text pauses, and session contribution guards live in `components/use-demo-processing.ts`. Camera stream ownership lives in `components/use-cover-camera.ts`. Session receipt guards remain in memory and are not durable persistence. Future integration slices replace the operations with authorized server behavior. `components.json` configures shadcn/ui to reuse the existing Radix/CVA components and shared `cn` helper; existing styling is preserved.
 
 ## Prototype boundaries
 
-All data changes are in-memory and reset on reload. Uploaded cover blobs are temporary. AI processing, cloud persistence, authentication, invitations, durable import checkpoints, and audit records are simulated. No invitations are sent, no credentials are submitted, and no paid API is configured.
+Demo changes at `/` are in-memory and reset on reload. Uploaded cover blobs are temporary. Demo processing, authentication, invitations, import checkpoints, and audit records remain simulations. No real invitations or AI requests are sent.
 
-The integrated MVP will use one free-tier native Gemini model for both stages and Supabase for the authoritative shared catalog. It includes the real 9,900+ row CSV/Excel migration with retry-safe chunked commits.
+At `/catalog`, email/password authentication and member-only reads use the configured Supabase project. This slice is read-only: it has no simulated save/edit/import controls. Protected reads validate Auth with `getUser()` and check the current library membership; database RLS independently enforces access. Responses are private/non-cacheable, tokens use HttpOnly cookies, and Catalog records/credentials are not stored in localStorage. No privileged service-role key is needed.
+
+The Supabase SDK/SSR versions are pinned to releases compatible with the existing Node 20 runtime. Newer SDK releases require Node 22; review runtime requirements before upgrading them.
+
+The remaining integration will connect one free-tier native Gemini model for both stages and authorized writes to the authoritative Supabase Catalog. It includes the real 9,900+ row CSV/Excel migration with retry-safe chunked commits.
 
 See [approved scope](docs/mvp-scope.md), [design decisions](docs/design-decisions.md), [domain glossary](GLOSSARY.md), and [legacy workbook summary](docs/legacy-workbook-summary.md).

@@ -1,9 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
-  ArrowDownToLine,
   ArrowRight,
   ArrowUpRight,
   BookOpen,
@@ -11,22 +11,18 @@ import {
   Check,
   CheckCheck,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   CircleHelp,
   Copy,
   FileSpreadsheet,
   FolderOpen,
   ImagePlus,
-  LayoutGrid,
   Library,
   LoaderCircle,
   LogOut,
   Menu,
-  MoreHorizontal,
   Plus,
   ScanLine,
-  Search,
   Settings2,
   ShieldCheck,
   Sparkles,
@@ -39,6 +35,7 @@ import {
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";
+import { CatalogPanel } from "./catalog-panel";
 import { ImportPreview } from "./import-preview";
 import { createDemoOperations } from "@/lib/demo-operations";
 import { useDemoProcessing } from "./use-demo-processing";
@@ -379,6 +376,7 @@ export function LibraryPrototype() {
               )}
             </button>
           ))}
+          <Link className="nav-item" href="/catalog">Shared Catalog <ArrowUpRight size={16} /></Link>
         </nav>
         <div className="sidebar-bottom">
           <div className="prototype-card">
@@ -488,236 +486,19 @@ export function LibraryPrototype() {
                   <span className="mock-label">PREVIEW</span>
                 </span>
               </div>
-              <section className="catalog-panel">
-                <div className="genre-tabs" aria-label="Primary genres">
-                  {["All Books", ...taxonomy.map((g) => g.name)].map((g) => (
-                    <button
-                      key={g}
-                      aria-pressed={genre === g}
-                      className={genre === g ? "active" : ""}
-                      onClick={() => {
-                        setGenre(g);
-                        setSub("");
-                        setPage(1);
-                      }}
-                    >
-                      {g === "All Books" && <LayoutGrid size={15} />}
-                      <span>{g}</span>
-                      <b>
-                        {
-                          books.filter(
-                            (b) => g === "All Books" || b.genre === g,
-                          ).length
-                        }
-                      </b>
-                    </button>
-                  ))}
-                </div>
-                <div className="subgenre-tabs" aria-label="Sub-genres">
-                  {genre === "All Books" ? (
-                    <span>
-                      <FolderOpen size={14} /> All genres{" "}
-                      <ChevronRight size={12} /> All sub-genres
-                    </span>
-                  ) : (
-                    [
-                      "",
-                      ...(taxonomy.find((g) => g.name === genre)?.children ||
-                        []),
-                    ].map((s) => (
-                      <button
-                        key={s}
-                        aria-pressed={sub === s}
-                        className={sub === s ? "active" : ""}
-                        onClick={() => {
-                          setSub(s);
-                          setPage(1);
-                        }}
-                      >
-                        {s || `All ${genre}`}
-                        <small>
-                          {
-                            books.filter(
-                              (b) => b.genre === genre && (!s || b.sub === s),
-                            ).length
-                          }
-                        </small>
-                      </button>
-                    ))
-                  )}
-                </div>
-                <div className="catalog-toolbar">
-                  <label className="search-field">
-                    <Search size={17} />
-                    {/* iOS Chrome autofill adds __gCrUniqueID before hydration. */}
-                    <input
-                      suppressHydrationWarning
-                      aria-label="Search catalog"
-                      placeholder="Search title, author, or publisher…"
-                      value={search}
-                      onChange={(e) => {
-                        setSearch(e.target.value);
-                        setPage(1);
-                      }}
-                    />
-                    {search && (
-                      <button
-                        aria-label="Clear search"
-                        onClick={() => setSearch("")}
-                      >
-                        <X size={14} />
-                      </button>
-                    )}
-                  </label>
-                  <div className="toolbar-right">
-                    <label className="sort-label">
-                      Sort by{" "}
-                      {/* Same browser-injected attribute as the search input. */}
-                      <select
-                        suppressHydrationWarning
-                        aria-label="Sort books"
-                        value={sort}
-                        onChange={(e) => {
-                          setSort(e.target.value);
-                          setPage(1);
-                        }}
-                      >
-                        <option value="title">Title A–Z</option>
-                        <option value="copies">Most copies</option>
-                      </select>
-                    </label>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        download(
-                          "lkks-library.csv",
-                          csvOf(filtered),
-                          "text/csv;charset=utf-8",
-                        );
-                        notify(`Exported ${filtered.length} filtered titles.`);
-                      }}
-                    >
-                      <ArrowDownToLine size={15} />
-                      Export CSV
-                    </Button>
-                  </div>
-                </div>
-                <div className="results-label">
-                  <span>
-                    {genre}
-                    {sub && ` / ${sub}`}
-                    <span className="result-separator">/</span>
-                    <strong>{filtered.length} titles</strong>
-                  </span>
-                  <span>
-                    {filtered.reduce((s, b) => s + b.copies, 0)} copies in this
-                    view
-                  </span>
-                </div>
-                <div className="table-scroll">
-                  <table className="book-table">
-                    <thead>
-                      <tr>
-                        <th className="row-number">#</th>
-                        <th>BOOK TITLE / AUTHOR</th>
-                        <th>PUBLISHER</th>
-                        <th className="number">COPIES</th>
-                        <th>GENRE / SUB-GENRE</th>
-                        <th>
-                          <span className="sr-only">Actions</span>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {visible.map((b, i) => (
-                        <tr key={b.id}>
-                          <td className="row-number">
-                            {String((safePage - 1) * 8 + i + 1).padStart(
-                              2,
-                              "0",
-                            )}
-                          </td>
-                          <td>
-                            <button
-                              className="book-link"
-                              onClick={() => openBook(b)}
-                            >
-                              {b.title}
-                            </button>
-                            <span className="author">{b.author}</span>
-                          </td>
-                          <td className="publisher">{b.publisher}</td>
-                          <td className="number">
-                            <span className="copy-count">{b.copies}</span>
-                          </td>
-                          <td>
-                            <span
-                              className={`genre-label genre-${taxonomy.findIndex((g) => g.name === b.genre) % 3}`}
-                            >
-                              {b.genre}
-                            </span>
-                            <span className="subcategory">{b.sub}</span>
-                          </td>
-                          <td>
-                            <button
-                              className="icon-button"
-                              aria-label={`Edit ${b.title}`}
-                              onClick={() => openBook(b)}
-                            >
-                              <MoreHorizontal size={17} />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {!filtered.length && (
-                  <div className="empty-state">
-                    <Search size={28} />
-                    <h3>No books found</h3>
-                    <p>Try another search or choose a different category.</p>
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        setSearch("");
-                        setGenre("All Books");
-                        setSub("");
-                      }}
-                    >
-                      Clear filters
-                    </Button>
-                  </div>
-                )}
-                <div className="table-footer">
-                  <span>
-                    {filtered.length
-                      ? `Showing ${(safePage - 1) * 8 + 1}–${Math.min(safePage * 8, filtered.length)} of ${filtered.length} titles`
-                      : "0 titles"}
-                    <span className="footer-note"> · Sample catalog</span>
-                  </span>
-                  <div className="pagination">
-                    <button
-                      aria-label="Previous page"
-                      disabled={safePage === 1}
-                      onClick={() => setPage(safePage - 1)}
-                    >
-                      <ChevronLeft size={15} />
-                    </button>
-                    <span>
-                      {safePage} / {maxPages}
-                    </span>
-                    <button
-                      aria-label="Next page"
-                      disabled={safePage === maxPages}
-                      onClick={() => setPage(safePage + 1)}
-                    >
-                      <ChevronRight size={15} />
-                    </button>
-                  </div>
-                </div>
-              </section>
+              <CatalogPanel
+                taxonomy={taxonomy}
+                filters={{ genre, sub, search, sort, page: safePage }}
+                data={{ books: visible, totalTitles: books.length, totalCopies: copies,
+                  matchedTitles: filtered.length, matchedCopies: filtered.reduce((sum, book) => sum + book.copies, 0),
+                  page: safePage, maxPages,
+                  genreCounts: Object.fromEntries(taxonomy.map((g) => [g.name, books.filter((book) => book.genre === g.name).length])),
+                  subCounts: Object.fromEntries((taxonomy.find((g) => g.name === genre)?.children || []).map((name) => [name, books.filter((book) => book.genre === genre && book.sub === name).length])),
+                }}
+                onFilters={(next) => { setGenre(next.genre); setSub(next.sub); setSearch(next.search); setSort(next.sort); setPage(next.page); }}
+                onBook={openBook}
+                onExport={() => { download("lkks-library.csv", csvOf(filtered), "text/csv;charset=utf-8"); notify(`Exported ${filtered.length} filtered titles.`); }}
+              />
               <div className="bottom-note">
                 <span>
                   <span className="mini-dot" /> All changes stay in this preview
