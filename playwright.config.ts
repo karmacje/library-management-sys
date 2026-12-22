@@ -4,7 +4,7 @@ const existingURL = process.env.PLAYWRIGHT_BASE_URL;
 
 export default defineConfig({
   testDir: "./tests/browser",
-  testIgnore: "**/connected.spec.ts",
+  testIgnore: ["**/connected.spec.ts", "**/membership.spec.ts"],
   workers: 1,
   timeout: 90_000,
   expect: { timeout: 15_000 },

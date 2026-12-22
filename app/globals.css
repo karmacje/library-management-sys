@@ -2513,3 +2513,7 @@ progress::-moz-progress-bar {
 .book-details dt { color: var(--muted); }
 .book-details dd { overflow-wrap: anywhere; min-height: 1em; }
 a.button, a.nav-item { text-decoration: none; }
+.membership-panel { margin-top: 24px; }
+.membership-list { list-style: none; padding: 0; }
+.membership-list li { display: flex; gap: 16px; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+@media (max-width: 680px) { .membership-list li { align-items: flex-start; flex-direction: column; } }

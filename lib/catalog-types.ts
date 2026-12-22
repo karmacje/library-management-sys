@@ -12,5 +12,5 @@ export type CatalogPageData = {
 export type SharedCatalogData = CatalogPageData & {
   libraryName: string;
   taxonomy: Taxonomy;
-  member: { email: string; role: "admin" | "staff" };
+  member: { id: string; libraryId: string; email: string; role: "admin" | "staff" };
 };

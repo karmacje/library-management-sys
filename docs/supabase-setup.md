@@ -2,7 +2,7 @@
 
 Issue #4 adds a read-only connected Catalog at `/catalog`. `/` remains the credential-free demo. Connected mode never treats demo scans, edits, invitations, imports, or exports as real shared saves. Those operations arrive in later tickets.
 
-No project, account, billing setting, cloud database, or real invitation is created by installing dependencies, building, or running the default tests. This checkout has not been verified against a hosted Supabase project yet.
+No project, account, billing setting, cloud database, or real invitation is created by installing dependencies, building, or running the default tests. The owner verified #4 against an isolated hosted development project: Admin login/reload/sign-out, denied nonmember/wrong password, temporary Staff access/revocation, initial counts, and RLS on all five initial tables. Hosted email invitations in #5 require the separate [Staff setup and verification](staff-invitations.md).
 
 ## 1. Create or select an isolated development project
 
@@ -54,7 +54,7 @@ The library UUID seeded by the migration is `00000000-0000-4000-8000-00000000000
 Copy-Item .env.example .env.local
 ```
 
-Edit `.env.local` locally; do not paste credentials into chat. The tracked example contains placeholders only. All four values are read on the server. No `NEXT_PUBLIC_` variables or privileged service-role key are needed for this slice.
+Edit `.env.local` locally; do not paste credentials into chat. The tracked example contains placeholders only. All values are read on the server. The four values below suffice for Catalog reads; #5 adds `SUPABASE_SECRET_KEY` only for sending new-user invitations (see [Staff setup](staff-invitations.md)). No `NEXT_PUBLIC_` variables are used.
 
 | Variable | Where to get it | Meaning |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ Edit `.env.local` locally; do not paste credentials into chat. The tracked examp
 | `SUPABASE_PUBLISHABLE_KEY` | Project API Keys → Publishable key | Use a publishable key, or the legacy anon key for a local/legacy project. Never substitute a secret/service-role key. The app uses the member's verified session and RLS. |
 | `SUPABASE_LIBRARY_ID` | The migration/bootstrap above | `00000000-0000-4000-8000-000000000001` for this single-library setup. |
 
-See [Supabase API keys](https://supabase.com/docs/guides/api/api-keys). The project database password is needed by owner-operated CLI setup, not by the application at runtime. Keep it in your password manager/CLI prompt rather than committed files. Keep any future privileged key server-only and introduce it only for a ticket that requires it.
+See [Supabase API keys](https://supabase.com/docs/guides/api/api-keys). The project database password is needed by owner-operated CLI setup, not by the application at runtime. Keep it in your password manager/CLI prompt rather than committed files. The invitation key is server-only and must never replace the publishable key used for session/RLS operations.
 
 Restart `pnpm dev` after editing these values. Open the **exact APP_ORIGIN** followed by `/catalog`. If you use a VS Code forwarded HTTPS address on your phone, set APP_ORIGIN to that address and restart the app; it must match the browser's Origin. The usual demo remains at `/`.
 
@@ -97,4 +97,4 @@ The default browser suite runs without credentials. Stop `pnpm dev` first or use
 
 `test:connected` uses the latest production build on port 3110 and a test-only HTTP provider on loopback port 54329. It exercises the real Supabase SDK, cookie flow, route authorization, and SQL/RLS. The provider supplies controlled Auth/PostgREST HTTP responses; it never provisions cloud users, consumes real credentials, or contacts a hosted project. Fixture Books/accounts stay in test code, outside production migrations. Keep both ports free. Rebuild before running this suite after application changes.
 
-Hosted Auth settings, real account bootstrap, real email delivery, hosted PostgREST compatibility, and an end-to-end run against your chosen Supabase project remain live acceptance checks. Missing access must be reported as unverified rather than inferred from fixture success.
+The owner completed the initial #4 hosted Auth/bootstrap/Catalog/revocation checks described above. New #5 migration compatibility, invitation template, real email delivery, and recipient acceptance still require controlled live verification; see [Staff invitations](staff-invitations.md). Fixture success does not establish hosted email behavior.

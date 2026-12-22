@@ -1,6 +1,6 @@
 # Remaining MVP: approved vertical slices
 
-Status: breakdown approved by the user on December 18, 2026. Ticket publication is deferred at the user's request while work is paused. No child issues have been published.
+Status: approved breakdown published as GitHub sub-issues #2–#20 of spec #1, with ready-for-agent labels and verified native blocking dependencies. See [the published issue mapping](tickets-index.md). Implementation has not started.
 
 Parent: [Spec #1: complete the shared Catalog, Gemini pipeline, and legacy import MVP](https://github.com/karmacje/library-management-sys/issues/1).
 

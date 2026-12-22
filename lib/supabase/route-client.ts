@@ -45,24 +45,34 @@ export async function requireMember(client: SupabaseClient, libraryId: string) {
   const { data: membership, error } = await client.from("library_members").select("role").eq("library_id", libraryId).eq("user_id", user.id).maybeSingle();
   if (error) throw new Error("Membership check unavailable");
   if (!membership || !["admin", "staff"].includes(membership.role)) throw new AccessError(403, "not-member", "This account does not have access to this library. Contact the library administrator.");
-  return { email: user.email || "", role: membership.role as "admin" | "staff" };
+  return { id: user.id, libraryId, email: user.email || "", role: membership.role as "admin" | "staff" };
 }
-export async function readCredentials(request: Request) {
-  if (!request.headers.get("content-type")?.startsWith("application/json")) throw new AccessError(400, "invalid-input", "Enter your email and password.");
+export async function requireAdmin(client: SupabaseClient, libraryId: string) {
+  const member = await requireMember(client, libraryId);
+  if (member.role !== "admin") throw new AccessError(403, "admin-required", "Only Admins can manage library access.");
+  return member;
+}
+export async function readJson(request: Request): Promise<Record<string, unknown>> {
+  if (!request.headers.get("content-type")?.startsWith("application/json")) throw new AccessError(400, "invalid-input", "Send a valid JSON request.");
   const reader = request.body?.getReader();
-  if (!reader) throw new AccessError(400, "invalid-input", "Enter your email and password.");
+  if (!reader) throw new AccessError(400, "invalid-input", "Send a valid JSON request.");
   const chunks: Uint8Array[] = [];
   let size = 0;
   while (true) {
     const { value, done } = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > 4096) { await reader.cancel(); throw new AccessError(400, "invalid-input", "The sign-in request is too large."); }
+    if (size > 4096) { await reader.cancel(); throw new AccessError(400, "invalid-input", "The request is too large."); }
     chunks.push(value);
   }
   let value;
   try { value = JSON.parse(Buffer.concat(chunks).toString("utf8")); }
   catch { throw new AccessError(400, "invalid-input", "Enter your email and password."); }
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new AccessError(400, "invalid-input", "Send a valid JSON request.");
+  return value;
+}
+export async function readCredentials(request: Request) {
+  const value = await readJson(request);
   if (!value || typeof value.email !== "string" || typeof value.password !== "string" ||
       !value.email.trim() || value.email.length > 254 || !value.password || value.password.length > 1024) {
     throw new AccessError(400, "invalid-input", "Enter your email and password.");

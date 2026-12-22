@@ -6,6 +6,7 @@ import { BookOpen, LogOut, RefreshCw } from "lucide-react";
 import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";
 import { CatalogPanel } from "./catalog-panel";
+import { MembershipPanel } from "./membership-panel";
 import { defaultCatalogFilters, type CatalogFilters, type SharedCatalogData } from "@/lib/catalog-types";
 import type { Book } from "@/lib/prototype";
 
@@ -24,6 +25,14 @@ export function SharedCatalog() {
   const readRequest = useRef<AbortController | null>(null);
   const authRequest = useRef<AbortController | null>(null);
   const authBusy = useRef(false);
+  const membershipBusy = useRef(false);
+  const sessionChannel = useRef<BroadcastChannel | null>(null);
+  const onMembershipBusy = useCallback((active: boolean) => {
+    const wasBusy = membershipBusy.current;
+    membershipBusy.current = active;
+    // Revalidate after the operation without unmounting its result message.
+    if (wasBusy && !active) setRevision((value) => value + 1);
+  }, []);
   const invalidate = useCallback((reload = true) => {
     generation.current++;
     readRequest.current?.abort();
@@ -61,10 +70,23 @@ export function SharedCatalog() {
     return () => request.abort();
   }, [filters, revision]);
   useEffect(() => {
-    const checkAccess = () => { if (!authBusy.current) invalidate(); };
+    const checkAccess = () => { if (!authBusy.current && !membershipBusy.current) invalidate(); };
+    const visibility = () => { if (document.visibilityState === "visible") checkAccess(); };
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible" && !authBusy.current) setRevision((value) => value + 1);
+    }, 30_000);
+    const channel = new BroadcastChannel("lkks-session");
+    sessionChannel.current = channel;
+    channel.onmessage = ({ data: event }) => {
+      if (event === "changing") { invalidate(false); setPhase("signed-out"); setCanSignOut(false); }
+      else if (event === "changed") { setFilters(defaultCatalogFilters); invalidate(); }
+    };
     window.addEventListener("focus", checkAccess);
+    document.addEventListener("visibilitychange", visibility);
     return () => {
+      window.clearInterval(interval); channel.close();
       window.removeEventListener("focus", checkAccess);
+      document.removeEventListener("visibilitychange", visibility);
       authRequest.current?.abort();
     };
   }, [invalidate]);
@@ -72,6 +94,7 @@ export function SharedCatalog() {
   async function authenticate(action: "sign-in" | "sign-out", credentials?: { email: string; password: string }) {
     if (authBusy.current) return;
     authBusy.current = true; setBusy(true); invalidate(false);
+    sessionChannel.current?.postMessage("changing");
     const version = generation.current;
     const request = new AbortController(); authRequest.current = request;
     try {
@@ -91,6 +114,7 @@ export function SharedCatalog() {
       setProblem({ code: "unavailable", error: action === "sign-out" ? "Could not end your session. Shared data is hidden; try Sign out again." : "Sign-in could not be reached. Try again." });
     } finally {
       authBusy.current = false;
+      sessionChannel.current?.postMessage("changed");
       if (!request.signal.aborted) { setBusy(false); setRefreshing(false); }
     }
   }
@@ -120,13 +144,14 @@ export function SharedCatalog() {
       {problem && <p className="error-text" role="alert">{problem.error}</p>}
       {phase === "loading" && <p role="status">{busy ? "Updating your session…" : "Checking shared Catalog access…"}</p>}
       {data && phase === "ready" ? <>
-        <p className="info-note">These records come from the shared database. Scanning, corrections, imports, and member management will be connected in later tickets. Use Open demo to explore their simulations.</p>
+        <p className="info-note">These records come from the shared database. Admins manage Staff access below. Scanning, corrections, imports, and taxonomy editing will be connected in later tickets. Use Open demo to explore their simulations.</p>
         <section className="catalog-summary" aria-label="Catalog totals">
           <div><strong>{data.totalTitles.toLocaleString()}</strong><span>catalog titles</span></div><span className="summary-divider" />
           <div><strong>{data.totalCopies.toLocaleString()}</strong><span>physical copies</span></div>
         </section>
         {refreshing && <p role="status">Updating Catalog view…</p>}
         <CatalogPanel connected data={data} taxonomy={data.taxonomy} filters={filters} onFilters={changeFilters} onBook={setSelected} />
+        {data.member.role === "admin" && <MembershipPanel key={`${data.member.libraryId}:${data.member.id}`} onAccessChanged={invalidate} onBusyChange={onMembershipBusy} />}
         <Dialog open={!!selected} onOpenChange={(open) => { if (!open) setSelected(null); }} title="Book details" description="Shared Catalog record. Corrections are not connected in this slice.">
           {selected && <dl className="book-details"><dt>Title</dt><dd>{selected.title}</dd><dt>Author</dt><dd>{selected.author}</dd><dt>Publisher</dt><dd>{selected.publisher}</dd><dt>Copies</dt><dd>{selected.copies}</dd><dt>Genre</dt><dd>{selected.genre}</dd><dt>Sub-genre</dt><dd>{selected.sub}</dd></dl>}
         </Dialog>
