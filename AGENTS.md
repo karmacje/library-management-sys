@@ -40,3 +40,15 @@ For the owner-authorized Agent1–Agent5 issue implementation loop, follow
 `docs/agents/issue-automation-progress.md`. Enforce each predecessor's explicit
 PASS before releasing the next stage; commit, push, and close only after
 independent Playwright acceptance verification.
+
+### Playwright skills
+
+Agent3 reads `.agents/skills/playwright-cli/SKILL.md` for verification guidance
+and delegates visible acceptance interaction to Codex browser/computer-use tools
+in a new visible Codex browser tab. Codex returns findings to Agent3; Agent3 owns
+the final decision. Do not use shell CLI commands for each interactive action.
+Use `.agents/skills/playwright-trace/SKILL.md` to diagnose recorded failures.
+Actual desktop mouse movement requires supported native computer control;
+browser locator clicks alone do not prove it. Report capability limitations.
+`.agents/skills/playwright-component-testing/SKILL.md` is available when
+component isolation is appropriate; keep app acceptance at the approved seams.

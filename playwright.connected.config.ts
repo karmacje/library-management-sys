@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 export default defineConfig({
   outputDir: "test-results-connected",
-  testDir: "./tests/browser", testMatch: ["connected.spec.ts", "membership.spec.ts"], workers: 1,
+  testDir: "./tests/browser", testMatch: ["connected.spec.ts", "membership.spec.ts", "taxonomy-connected.spec.ts"], workers: 1,
   timeout: 90_000, expect: { timeout: 15_000 },
   use: { baseURL: "http://127.0.0.1:3110", actionTimeout: 15_000, trace: "retain-on-failure" },
   webServer: [

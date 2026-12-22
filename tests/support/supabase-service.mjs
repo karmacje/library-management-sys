@@ -98,6 +98,7 @@ const server = http.createServer(async (request, response) => {
       }
       const rpc = url.pathname.replace("/rest/v1/rpc/", "");
       const operations = {
+        mutate_taxonomy: ["select public.mutate_taxonomy($1,$2) as result", [input.p_library,input.p_input]],
         mutate_catalog: ["select public.mutate_catalog($1,$2) as result", [input.p_library,input.p_input]],
         read_membership_admin: ["select public.read_membership_admin($1) as result", [input.p_library]],
         prepare_staff_invitation: ["select public.prepare_staff_invitation($1,$2) as result", [input.p_library,input.p_email]],

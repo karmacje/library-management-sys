@@ -8,6 +8,7 @@ import { Dialog } from "./ui/dialog";
 import { CatalogPanel } from "./catalog-panel";
 import { MembershipPanel } from "./membership-panel";
 import { CatalogMutations } from "./catalog-mutations";
+import { TaxonomyAdmin } from "./taxonomy-admin";
 import { defaultCatalogFilters, type CatalogFilters, type SharedCatalogData } from "@/lib/catalog-types";
 import type { Book } from "@/lib/prototype";
 
@@ -145,8 +146,9 @@ export function SharedCatalog() {
       {problem && <p className="error-text" role="alert">{problem.error}</p>}
       {phase === "loading" && <p role="status">{busy ? "Updating your session…" : "Checking shared Catalog access…"}</p>}
       {data && phase === "ready" ? <>
-        <p className="info-note">These records come from the shared database. Corrections and labelled sample contributions persist. Gemini scanning, imports, and taxonomy editing follow in later tickets.</p>
+        <p className="info-note">These records come from the shared database. Corrections, labelled sample contributions, and Admin taxonomy changes persist. Gemini scanning and imports follow in later tickets.</p>
         <CatalogMutations taxonomy={data.taxonomy} onSaved={() => setRevision((value) => value + 1)} />
+        {data.member.role === "admin" && <TaxonomyAdmin taxonomy={data.taxonomy} onSaved={() => { setFilters(defaultCatalogFilters); setRevision((value) => value + 1); }} />}
         <section className="catalog-summary" aria-label="Catalog totals">
           <div><strong>{data.totalTitles.toLocaleString()}</strong><span>catalog titles</span></div><span className="summary-divider" />
           <div><strong>{data.totalCopies.toLocaleString()}</strong><span>physical copies</span></div>
