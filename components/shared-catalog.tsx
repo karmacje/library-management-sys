@@ -7,6 +7,7 @@ import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";
 import { CatalogPanel } from "./catalog-panel";
 import { MembershipPanel } from "./membership-panel";
+import { CatalogMutations } from "./catalog-mutations";
 import { defaultCatalogFilters, type CatalogFilters, type SharedCatalogData } from "@/lib/catalog-types";
 import type { Book } from "@/lib/prototype";
 
@@ -138,13 +139,14 @@ export function SharedCatalog() {
       </div>
     </header>
     <main className="main-content">
-      <div className="page-heading"><div><div className="eyebrow">SHARED LIBRARY</div><h1>Shared Catalog</h1><p>{data ? `Signed in as ${data.member.email}. This Catalog is read-only in the current slice.` : "Invitation-only email/password access for your library."}</p></div>
+      <div className="page-heading"><div><div className="eyebrow">SHARED LIBRARY</div><h1>Shared Catalog</h1><p>{data ? `Signed in as ${data.member.email}.` : "Invitation-only email/password access for your library."}</p></div>
         {data && <Button variant="outline" disabled={refreshing} onClick={() => invalidate()}><RefreshCw size={16} />Refresh Catalog</Button>}
       </div>
       {problem && <p className="error-text" role="alert">{problem.error}</p>}
       {phase === "loading" && <p role="status">{busy ? "Updating your session…" : "Checking shared Catalog access…"}</p>}
       {data && phase === "ready" ? <>
-        <p className="info-note">These records come from the shared database. Admins manage Staff access below. Scanning, corrections, imports, and taxonomy editing will be connected in later tickets. Use Open demo to explore their simulations.</p>
+        <p className="info-note">These records come from the shared database. Corrections and labelled sample contributions persist. Gemini scanning, imports, and taxonomy editing follow in later tickets.</p>
+        <CatalogMutations taxonomy={data.taxonomy} onSaved={() => setRevision((value) => value + 1)} />
         <section className="catalog-summary" aria-label="Catalog totals">
           <div><strong>{data.totalTitles.toLocaleString()}</strong><span>catalog titles</span></div><span className="summary-divider" />
           <div><strong>{data.totalCopies.toLocaleString()}</strong><span>physical copies</span></div>
@@ -152,7 +154,8 @@ export function SharedCatalog() {
         {refreshing && <p role="status">Updating Catalog view…</p>}
         <CatalogPanel connected data={data} taxonomy={data.taxonomy} filters={filters} onFilters={changeFilters} onBook={setSelected} />
         {data.member.role === "admin" && <MembershipPanel key={`${data.member.libraryId}:${data.member.id}`} onAccessChanged={invalidate} onBusyChange={onMembershipBusy} />}
-        <Dialog open={!!selected} onOpenChange={(open) => { if (!open) setSelected(null); }} title="Book details" description="Shared Catalog record. Corrections are not connected in this slice.">
+        <Dialog open={!!selected} onOpenChange={(open) => { if (!open) setSelected(null); }} title="Book details" description="Correct the shared Catalog record or confirm whole-record deletion.">
+          {selected && <CatalogMutations key={selected.id} book={selected} taxonomy={data.taxonomy} onSaved={() => { setSelected(null); setRevision((value) => value + 1); }} />}
           {selected && <dl className="book-details"><dt>Title</dt><dd>{selected.title}</dd><dt>Author</dt><dd>{selected.author}</dd><dt>Publisher</dt><dd>{selected.publisher}</dd><dt>Copies</dt><dd>{selected.copies}</dd><dt>Genre</dt><dd>{selected.genre}</dd><dt>Sub-genre</dt><dd>{selected.sub}</dd></dl>}
         </Dialog>
       </> : phase !== "loading" && <section className="section-card connected-sign-in">

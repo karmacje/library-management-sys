@@ -1,0 +1,3 @@
+# The test harness restores required binary links with autoRehydrateSymlinks.
+ignoredBuiltDependencies:
+  - '@embedded-postgres/windows-x64'

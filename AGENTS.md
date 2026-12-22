@@ -32,3 +32,11 @@ See `docs/agents/triage-labels.md`.
 
 Use a single-context layout.
 See `docs/agents/domain.md`.
+
+### Sequential issue automation
+
+For the owner-authorized Agent1–Agent5 issue implementation loop, follow
+`docs/agents/issue-implementation-automation.md` and resume from
+`docs/agents/issue-automation-progress.md`. Enforce each predecessor's explicit
+PASS before releasing the next stage; commit, push, and close only after
+independent Playwright acceptance verification.
