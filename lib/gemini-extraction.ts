@@ -39,4 +39,3 @@ export async function extractCovers(items: CoverInput[], options: { apiKey: stri
     return {id:input.id,status:r.status==="ready"&&(!r.title.trim()||r.confidence<0.75||["title","author","publisher"].some(field=>r[field].trim()&&r.fieldConfidence[field]<0.75))?"needs-attention":r.status,title:r.title.trim(),author:r.author.trim(),publisher:r.publisher.trim(),confidence:r.confidence,fieldConfidence:{title:r.title.trim()?r.fieldConfidence.title:0,author:r.author.trim()?r.fieldConfidence.author:0,publisher:r.publisher.trim()?r.fieldConfidence.publisher:0}} as ExtractionItem;
   })};
 }
-
