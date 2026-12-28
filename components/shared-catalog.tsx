@@ -9,11 +9,13 @@ import { CatalogPanel } from "./catalog-panel";
 import { MembershipPanel } from "./membership-panel";
 import { CatalogMutations } from "./catalog-mutations";
 import { TaxonomyAdmin } from "./taxonomy-admin";
+import { ConnectedExtraction } from "./connected-extraction";
 import { defaultCatalogFilters, type CatalogFilters, type SharedCatalogData } from "@/lib/catalog-types";
 import type { Book } from "@/lib/prototype";
 
 type AccessProblem = { code: string; error: string };
 export function SharedCatalog() {
+  const [extractionIdentity,setExtractionIdentity]=useState<string|null>(null);
   const [data, setData] = useState<SharedCatalogData | null>(null);
   const [problem, setProblem] = useState<AccessProblem | null>(null);
   const [phase, setPhase] = useState<"loading" | "signed-out" | "ready" | "error">("loading");
@@ -36,6 +38,7 @@ export function SharedCatalog() {
     if (wasBusy && !active) setRevision((value) => value + 1);
   }, []);
   const invalidate = useCallback((reload = true) => {
+    if(!reload)setExtractionIdentity(null);
     generation.current++;
     readRequest.current?.abort();
     setData(null); setSelected(null); setProblem(null); setPhase("loading"); setRefreshing(true);
@@ -54,7 +57,7 @@ export function SharedCatalog() {
         const result = await response.json();
         if (version !== generation.current || request.signal.aborted) return;
         if (response.ok) {
-          setData(result); setProblem(null); setPhase("ready"); setCanSignOut(true);
+          setData(result); setExtractionIdentity(result.member.id); setProblem(null); setPhase("ready"); setCanSignOut(true);
         } else {
           setData(null); setSelected(null);
           setPhase(response.status === 401 ? "signed-out" : "error");
@@ -64,7 +67,7 @@ export function SharedCatalog() {
         }
       } catch {
         if (version !== generation.current || request.signal.aborted) return;
-        setData(null); setSelected(null); setPhase("error");
+        setData(null); setSelected(null); setExtractionIdentity(null); setPhase("error");
         setProblem({ code: "unavailable", error: "The shared Catalog could not be reached. Try again." });
       } finally { if (version === generation.current) setRefreshing(false); }
     }
@@ -95,7 +98,7 @@ export function SharedCatalog() {
 
   async function authenticate(action: "sign-in" | "sign-out", credentials?: { email: string; password: string }) {
     if (authBusy.current) return;
-    authBusy.current = true; setBusy(true); invalidate(false);
+    authBusy.current = true; setBusy(true); setExtractionIdentity(null); invalidate(false);
     sessionChannel.current?.postMessage("changing");
     const version = generation.current;
     const request = new AbortController(); authRequest.current = request;
@@ -143,10 +146,11 @@ export function SharedCatalog() {
       <div className="page-heading"><div><div className="eyebrow">SHARED LIBRARY</div><h1>Shared Catalog</h1><p>{data ? `Signed in as ${data.member.email}.` : "Invitation-only email/password access for your library."}</p></div>
         {data && <Button variant="outline" disabled={refreshing} onClick={() => invalidate()}><RefreshCw size={16} />Refresh Catalog</Button>}
       </div>
+      {extractionIdentity && <ConnectedExtraction key={extractionIdentity} />}
       {problem && <p className="error-text" role="alert">{problem.error}</p>}
       {phase === "loading" && <p role="status">{busy ? "Updating your session…" : "Checking shared Catalog access…"}</p>}
       {data && phase === "ready" ? <>
-        <p className="info-note">These records come from the shared database. Corrections, labelled sample contributions, and Admin taxonomy changes persist. Gemini scanning and imports follow in later tickets.</p>
+        <p className="info-note">These records come from the shared database. Corrections, labelled sample contributions, and Admin taxonomy changes persist. Cover extraction is available below; classification, automatic scan saves, and imports follow in later tickets.</p>
         <CatalogMutations taxonomy={data.taxonomy} onSaved={() => setRevision((value) => value + 1)} />
         {data.member.role === "admin" && <TaxonomyAdmin taxonomy={data.taxonomy} onSaved={() => { setFilters(defaultCatalogFilters); setRevision((value) => value + 1); }} />}
         <section className="catalog-summary" aria-label="Catalog totals">

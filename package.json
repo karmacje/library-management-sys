@@ -13,9 +13,11 @@
     "test:browser": "playwright test",
     "test:db": "node --test tests/database",
     "test:concurrency": "node --test scripts/catalog-concurrency.test.mjs",
-    "test:connected": "playwright test --config playwright.connected.config.ts"
+    "test:connected": "playwright test --config playwright.connected.config.ts",
+    "test:provider": "node --test scripts/gemini-extraction.test.mjs"
   },
   "dependencies": {
+    "@google/genai": "2.8.0",
     "@radix-ui/react-dialog": "^1.3.5",
     "@supabase/ssr": "0.10.0",
     "@supabase/supabase-js": "2.109.0",
