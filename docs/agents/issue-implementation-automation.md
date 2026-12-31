@@ -176,6 +176,77 @@ Validate JSON syntax, schema, required fields, enum values, SHA format, exact st
 
 No handoff with `FAIL`, `BLOCKED`, or missing evidence is a pass. `BLOCKED` requires exact manual requirements and next action. Agent5 persists the latest accepted handoff/checkpoint in `docs/agents/issue-automation-progress.md` without secrets.
 
+## Workflow monitor checkpoint and projection
+
+The local workflow monitor is observational only: it does not schedule work,
+inspect processes, independently accept handoffs, authorize a gate, or advance
+automation. Its readers consume only the durable checkpoint, the active cycle's
+projection, and handoffs explicitly referenced by that projection. They never
+fall back to `data/status.json`, example snapshots, historical Markdown reports,
+or inferred/default success.
+
+Keep exactly one machine-readable checkpoint block in
+`docs/agents/issue-automation-progress.md`, separate from the surrounding
+human-readable checkpoint:
+
+```markdown
+<!-- monitor-checkpoint:start -->
+{"schema_version":1,"cycle_id":"<cycle-id>","repository":"karmacje/library-management-sys","branch":"prototype","control_state":"RUNNING","updated_at":"<ISO-8601>","next_action":"<reported next action>"}
+<!-- monitor-checkpoint:end -->
+```
+
+The JSON object has exactly these required fields: `schema_version` (integer
+`1`), `cycle_id` (path-safe immutable cycle identifier), `repository`,
+`branch`, `control_state`, `updated_at` (ISO-8601), and `next_action`.
+`control_state` is `RUNNING`, `PAUSED_USER`, `PAUSED_CREDITS`,
+`BLOCKED_MANUAL`, or `COMPLETE`. Agent5 updates this block whenever the durable
+checkpoint changes. Missing, duplicate, malformed, or invalid blocks make the
+monitor unavailable; do not add a block to simulate a workflow report.
+
+For each cycle, Agent5 writes
+`.automation/runs/<cycle-id>/monitor-status.json`. The schema is version 1 and
+has exactly `schema_version`, `cycle_id`, `repository`, `branch`,
+`control_state`, `updated_at`, `issues`, and `workers`. The cycle, repository,
+branch, and control state must match the checkpoint. `issues` is an array of
+objects with `number` (positive integer), `title`, `goal`, `acceptance`, and
+`stages`. Each acceptance object has `id`, `label`, and `status`; status is
+`complete`, `in_progress`, `blocked`, or `pending`. Each stage object has
+`id`, `label`, `status`, `gate`, and nullable `accepted_handoff`. Stage IDs
+are `discover`, `plan`, `implement`, `verify`, `repair`, or `release`; status
+is `complete`, `in_progress`, `paused`, `pending`, or `blocked`; gate is
+`NONE`, `PASS`, `FAIL`, or `BLOCKED`. A non-null `accepted_handoff` has exactly
+`path`, `result`, `created_at`, and `tested_head`. Its path is the exact
+repository-relative path
+`.automation/runs/<cycle-id>/issue-<n>/<stage>.json`; its result is `PASS`,
+`FAIL`, or `BLOCKED`.
+
+Each worker object has exactly `id`, `name`, `agent`, `role`, `issue`,
+`status`, `current_task`, `blocker`, `next_action`, and `updated_at`. `id` is
+unique per worker assignment; `agent` is the visual role key `agent1` through
+`agent5` and is not the assignment ID. `issue` is a listed positive issue
+number or JSON `null` for cycle-level coordination. Worker status is `idle`,
+`working`, `waiting`, `blocked`, `paused`, or `done`. Text fields are concise
+and timestamps are ISO-8601.
+
+Agent5 is the authoritative writer of this monitor projection and includes only
+explicit worker reports. Update it on assignment, state changes, task
+checkpoints, and at least every five minutes while a worker is active. Write
+the complete JSON to a same-directory temporary file and atomically rename it
+to `monitor-status.json`; never expose a partially written projection. The
+monitor checks a referenced handoff's path containment and matching cycle,
+repository, branch, issue, stage, result, creation time, and tested head. A
+missing or mismatched handoff leaves the issue report visible but marks only
+that stage `unverified` with a safe warning. This identity check does not
+independently promote a handoff or authorize a gate: Agent5's existing
+machine-validation remains the sole gate authority.
+
+Active worker statuses `working`, `waiting`, and `blocked` become stale more
+than ten minutes after their reported `updated_at`; `idle`, `paused`, and `done`
+are neutral. Staleness is display-only and never changes workflow state.
+Checkpoint, projection, and handoffs must not contain secrets, credentials,
+tokens, secret-bearing traces, or other secret material. Generated
+`.automation/runs/` files remain local-only and uncommitted.
+
 ## Roles and gates
 
 ### Agent1: discovery and eligibility

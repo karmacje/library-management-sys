@@ -3,13 +3,27 @@
 This directory is local-only run state for the event-driven issue automation
 described in [`docs/agents/issue-implementation-automation.md`](../docs/agents/issue-implementation-automation.md).
 The runbook is the source of truth for its lifecycle, stage transitions, gates,
-and handoff schema.
+handoff schema, and monitor tracker contract.
 
 Each run creates an immutable cycle and issue-specific artifact directory:
 
 ```text
 .automation/runs/<cycle-id>/issue-<n>/
 ```
+
+The cycle root also contains Agent5's atomically written workflow-monitor
+projection:
+
+```text
+.automation/runs/<cycle-id>/monitor-status.json
+```
+
+It contains only explicit issue and worker reports. Agent5 updates it on
+assignments, state changes, task checkpoints, and at least every five minutes
+while a worker is active. The monitor reads the cycle-root projection alongside
+the single marked durable checkpoint block in
+`docs/agents/issue-automation-progress.md`; it does not infer activity or
+advance gates. A mismatched or missing handoff is displayed as unverified.
 
 Within that directory, each stage writes exactly one JSON handoff at:
 
@@ -29,5 +43,6 @@ material in handoffs, issue comments, commits, or public artifacts. Redact or
 exclude sensitive values before persisting evidence.
 
 Generated run state under `.automation/runs/` and the root `.worktrees/` directory
-are ignored as local-only state. This `.automation/README.md` is the trackable
+are ignored as local-only state, including `monitor-status.json`; do not create
+or commit sample/seed run data. This `.automation/README.md` is the trackable
 exception; do not commit generated runs or worktree contents.
