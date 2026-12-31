@@ -74,7 +74,7 @@
     }
     .eyebrow, .section-kicker, .micro-label {
       color: var(--mint);
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 700;
       letter-spacing: .14em;
       text-transform: uppercase;
@@ -119,8 +119,10 @@
     }
     .connection[hidden] { display: none; }
     .connection.error { border-color: #89564d; background: #352523; color: #ffd2c8; }
+    .connection.paused { border-color: #7c6b43; background: #26251d; color: #f3e4b8; }
     .connection-mark { flex: 0 0 auto; color: var(--mint); font-weight: 900; }
     .connection.error .connection-mark { color: var(--coral); }
+    .connection.paused .connection-mark { color: var(--gold); }
     .connection strong { display: block; margin-bottom: 1px; }
     .connection p { margin: 0; color: inherit; overflow-wrap: anywhere; }
 
@@ -162,7 +164,7 @@
       gap: 8px 22px;
       margin: 12px 2px 27px;
       color: var(--muted);
-      font-size: 10px;
+      font-size: 12px;
     }
     .meta-row strong { color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
     .issues-list { display: grid; gap: 22px; }
@@ -183,7 +185,7 @@
       margin: 0 0 12px;
     }
     .section-heading h2 { margin: 3px 0 0; font-size: 17px; }
-    .section-note { color: var(--muted); font-size: 10px; text-align: right; }
+    .section-note { color: var(--muted); font-size: 11px; text-align: right; }
     .panel {
       position: relative;
       padding: 19px;
@@ -271,25 +273,695 @@
 
     .agents-section { margin-top: 31px; }
     .agents-heading { align-items: center; }
-    .agent-hint { color: var(--muted); font-size: 10px; }
-    .agent-group { margin-top: 16px; }
-    .agent-group-heading { margin: 0 0 8px; color: var(--muted); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
-    .working-empty { margin: 0; padding: 11px; border: 1px dashed var(--line); color: var(--dim); font-size: 9px; }
-    .agent-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    .agent-hint { color: var(--muted); font-size: 11px; }
+    .office-room {
+      position: relative;
+      overflow: hidden;
+      border: 4px solid #12191e;
+      outline: 2px solid #4d626d;
+      background: #1d2830;
+      box-shadow: 0 10px 0 rgba(0, 0, 0, .28);
+    }
+    .office-wall {
+      position: relative;
+      display: flex;
+      min-height: 70px;
+      align-items: center;
+      justify-content: space-around;
+      gap: 14px;
+      padding: 10px 24px 14px;
+      border-bottom: 8px solid #354750;
+      background:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, .02) 0 12px, transparent 12px 24px),
+        linear-gradient(to bottom, #2c3d46 0 78%, #223038 78% 100%);
+      box-shadow: inset 0 -3px 0 #556d79;
+    }
+    .office-window {
+      position: relative;
+      flex: 0 0 112px;
+      height: 44px;
+      border: 4px solid #4d6470;
+      background:
+        radial-gradient(circle at 22% 30%, #f6edcf 0 1.5px, transparent 2px),
+        radial-gradient(circle at 72% 24%, #f4ca78 0 1.5px, transparent 2px),
+        radial-gradient(circle at 46% 62%, #d4f1dd 0 1px, transparent 1.5px),
+        radial-gradient(circle at 82% 68%, #f6edcf 0 1px, transparent 1.5px),
+        linear-gradient(to bottom, #0f1a28 0 65%, #1d3247 65% 100%);
+      box-shadow: inset 0 0 10px rgba(142, 200, 237, .14), 2px 3px 0 rgba(0, 0, 0, .3);
+    }
+    .office-window::before {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(to right, transparent 47%, #4d6470 47% 53%, transparent 53%),
+        linear-gradient(to bottom, transparent 46%, #4d6470 46% 54%, transparent 54%);
+      content: "";
+    }
+    .office-window::after {
+      position: absolute;
+      right: 12px;
+      top: 7px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #f6edcf;
+      box-shadow: -2px 0 0 -1px #0f1a28 inset, 0 0 6px rgba(246, 237, 207, .45);
+      content: "";
+    }
+    .office-clock {
+      position: relative;
+      flex: 0 0 32px;
+      width: 32px;
+      height: 32px;
+      border: 3px solid #536975;
+      border-radius: 50%;
+      background: #e9e4cf;
+      box-shadow: 2px 2px 0 rgba(0, 0, 0, .3);
+    }
+    .office-clock::before,
+    .office-clock::after {
+      position: absolute;
+      left: 50%;
+      bottom: 50%;
+      width: 2px;
+      background: #1b252c;
+      transform-origin: bottom center;
+      content: "";
+    }
+    .office-clock::before { height: 8px; transform: translateX(-50%) rotate(45deg); }
+    .office-clock::after { height: 10px; background: #c9594b; transform: translateX(-50%) rotate(-30deg); animation: clock-tick 60s steps(60, end) infinite; }
+    .office-board {
+      position: relative;
+      display: flex;
+      min-width: 196px;
+      flex-direction: column;
+      gap: 4px;
+      padding: 6px 12px 7px;
+      border: 4px solid #5c6f78;
+      background: #dbe2db;
+      color: #263841;
+      box-shadow: 3px 3px 0 rgba(0, 0, 0, .3);
+    }
+    .office-board span {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: .08em;
+    }
+    .office-board .board-lines {
+      display: block;
+      width: 100%;
+      height: 11px;
+      background:
+        linear-gradient(to right, #57b55f 0 38%, transparent 38% 44%, #ed9d5a 44% 72%, transparent 72%) top / 100% 3px no-repeat,
+        linear-gradient(to right, #61a6ba 0 58%, transparent 58% 64%, #bda0e3 64% 92%, transparent 92%) bottom / 100% 3px no-repeat;
+    }
+    .office-wall-plant {
+      position: relative;
+      flex: 0 0 18px;
+      width: 18px;
+      height: 14px;
+      align-self: flex-end;
+      border: 2px solid #1b2228;
+      background: #b56f49;
+      box-shadow: 2px 2px 0 rgba(0, 0, 0, .3);
+    }
+    .office-wall-plant::before {
+      position: absolute;
+      top: -12px;
+      left: 2px;
+      width: 6px;
+      height: 10px;
+      background: #57b55f;
+      box-shadow: 6px -3px #7bd87f, -4px 1px #44914a, 9px 2px #44914a;
+      content: "";
+    }
+    .office-sim {
+      position: relative;
+      height: 368px;
+      overflow: hidden;
+      border-bottom: 4px solid #354750;
+      background:
+        linear-gradient(rgba(10, 16, 20, .2) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(10, 16, 20, .2) 1px, transparent 1px),
+        repeating-conic-gradient(rgba(255, 255, 255, .016) 0% 25%, transparent 0% 50%) 0 0 / 24px 24px,
+        #222f38;
+      background-size: 16px 16px, 16px 16px, 24px 24px, auto;
+    }
+    .sim-hallway {
+      position: absolute;
+      left: 2%;
+      right: 2%;
+      top: 47%;
+      height: 15%;
+      border-top: 2px dashed rgba(142, 170, 180, .22);
+      border-bottom: 2px dashed rgba(142, 170, 180, .22);
+      background: repeating-linear-gradient(90deg, rgba(13, 21, 27, .42) 0 18px, rgba(28, 39, 47, .28) 18px 36px);
+      pointer-events: none;
+    }
+    .sim-hallway-label {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      color: rgba(184, 180, 158, .42);
+      font-size: 10px;
+      letter-spacing: .34em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .sim-cube {
+      position: absolute;
+      width: 28%;
+      height: 36%;
+      border: 4px solid #3f535e;
+      border-bottom-color: var(--cube-accent, #556d79);
+      background:
+        repeating-conic-gradient(rgba(255, 255, 255, .018) 0% 25%, transparent 0% 50%) 0 0 / 12px 12px,
+        linear-gradient(to bottom, color-mix(in srgb, var(--cube-accent, #556d79) 10%, #24333c), #1b272f);
+      box-shadow: inset 0 4px 0 #5f7a88, inset 0 7px 0 #233139, 3px 4px 0 rgba(0, 0, 0, .35);
+      pointer-events: none;
+    }
+    .sim-cube::before {
+      position: absolute;
+      top: -6px;
+      left: 10px;
+      padding: 0 5px;
+      border: 1px solid #151c21;
+      background: var(--cube-accent, #5f7a88);
+      color: #131b21;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: .08em;
+      line-height: 13px;
+      text-transform: uppercase;
+      content: attr(data-label);
+    }
+    .sim-cube::after {
+      position: absolute;
+      left: 50%;
+      width: 40px;
+      height: 6px;
+      background: #1d2830;
+      transform: translateX(-50%);
+      content: "";
+    }
+    .sim-cube.row-back::after { bottom: -5px; }
+    .sim-cube.row-front::after { top: -5px; }
+    .sim-cube.is-occupied {
+      box-shadow:
+        inset 0 4px 0 #708d9c,
+        inset 0 7px 0 #233139,
+        inset 0 0 22px color-mix(in srgb, var(--cube-accent, #92d7af) 22%, transparent),
+        3px 4px 0 rgba(0, 0, 0, .38);
+    }
+    .sim-cube-desk {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 86px;
+      height: 70px;
+      transform: translate(-50%, -44%);
+    }
+    .sim-cube-desk .coder-scene {
+      display: block;
+      width: 86px;
+      height: 70px;
+    }
+    .sim-cube-desk .sim-desk-empty-chair {
+      position: absolute;
+      z-index: 0;
+      top: 22px;
+      left: 55px;
+      width: 25px;
+      height: 24px;
+      border: 2px solid #1e2329;
+      background: #4e5b64;
+      box-shadow: inset -4px 0 #37424a;
+    }
+    .sim-cube-desk .sim-desk-empty-chair::after {
+      position: absolute;
+      bottom: -15px;
+      left: 4px;
+      width: 16px;
+      height: 3px;
+      background: #37424a;
+      box-shadow: 7px -6px 0 -1px #37424a, 0 2px #1e2329, 13px 2px #1e2329;
+      content: "";
+    }
+    .sim-cube-desk.is-empty .coder-monitor {
+      box-shadow: none;
+      background: #141c21;
+    }
+    .sim-cube-desk.is-empty .terminal-line,
+    .sim-cube-desk.is-empty .terminal-cursor {
+      display: none;
+    }
+    .sim-cube-desk.is-empty .coder-monitor::before {
+      box-shadow: 0 -12px 0 -1px rgba(142, 200, 237, .25);
+    }
+    .sim-sleep-led {
+      position: absolute;
+      right: 4px;
+      bottom: 3px;
+      width: 3px;
+      height: 3px;
+      background: #4d7b99;
+      opacity: .7;
+      animation: spark-blink 2.8s steps(2, end) infinite;
+    }
+    .sim-break-zone {
+      position: absolute;
+      left: 69%;
+      top: 63%;
+      width: 28%;
+      height: 33%;
+      border: 3px dashed #4a606c;
+      background:
+        radial-gradient(circle at 50% 62%, rgba(244, 202, 120, .13) 0 42%, transparent 43%),
+        #1e2a32;
+      pointer-events: none;
+    }
+    .sim-break-zone .break-label {
+      position: absolute;
+      bottom: 5px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 9px;
+      color: var(--muted);
+    }
+    .sim-break-zone .break-props {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%) scale(.9);
+      height: 52px;
+      gap: 16px;
+    }
+    .sim-plant {
+      position: absolute;
+      width: 14px;
+      height: 11px;
+      border: 2px solid #172026;
+      background: #9c6244;
+      pointer-events: none;
+    }
+    .sim-plant::before {
+      position: absolute;
+      top: -7px;
+      left: 1px;
+      width: 5px;
+      height: 6px;
+      background: #57b55f;
+      box-shadow: 5px -2px #7bd87f, -2px 1px #44914a;
+      content: "";
+    }
+    .office-actor {
+      position: absolute;
+      z-index: 20;
+      left: 0;
+      top: 0;
+      width: 34px;
+      height: 44px;
+      transform: translate(-50%, -82%);
+      pointer-events: none;
+      will-change: left, top;
+    }
+    .office-actor.is-seated {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .office-actor-sprite {
+      display: grid;
+      grid-template-columns: repeat(7, 4px);
+      grid-auto-rows: 4px;
+      gap: 1px;
+      image-rendering: pixelated;
+      filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, .42));
+      transform-origin: center bottom;
+    }
+    .office-actor-sprite.face-left { transform: scaleX(-1); }
+    .office-actor.is-walking .office-actor-sprite {
+      animation: actor-step .34s steps(2, end) infinite;
+    }
+    .office-actor.is-walking .office-actor-sprite.face-left {
+      animation: actor-step-left .34s steps(2, end) infinite;
+    }
+    .office-actor.goofy-hop .office-actor-sprite { animation: actor-hop 1.4s ease-in-out infinite; }
+    .office-actor.goofy-peek .office-actor-sprite { animation: goofy-scout 2.4s ease-in-out infinite; }
+    .office-actor.goofy-nap .office-actor-sprite { animation: goofy-builder 2.8s steps(2, end) infinite; }
+    .office-actor.goofy-sip .office-actor-sprite { animation: goofy-coordinator 2.6s ease-in-out infinite; }
+    .office-actor.is-waiting .office-actor-sprite { animation: wait-verifier 2.6s ease-in-out infinite; }
+    .office-actor-mug {
+      position: absolute;
+      right: -3px;
+      bottom: 8px;
+      display: none;
+      width: 8px;
+      height: 8px;
+      border: 1px solid #1e2329;
+      background: #d94b43;
+      animation: mug-sip 2.4s steps(2, end) infinite;
+    }
+    .office-actor-mug::before {
+      position: absolute;
+      top: -6px;
+      left: 2px;
+      width: 2px;
+      height: 4px;
+      background: #e9e4cf;
+      animation: steam-rise 1.8s steps(2, end) infinite;
+      content: "";
+    }
+    .office-actor.goofy-sip .office-actor-mug { display: block; }
+    .office-actor-zzz {
+      position: absolute;
+      top: -10px;
+      right: -4px;
+      display: none;
+      color: var(--gold);
+      font-size: 9px;
+      font-weight: 900;
+      animation: zzz-float 2.4s ease-in-out infinite;
+    }
+    .office-actor.goofy-nap .office-actor-zzz { display: block; }
+    .office-actor-name {
+      position: absolute;
+      left: 50%;
+      bottom: -11px;
+      transform: translateX(-50%);
+      padding: 1px 4px;
+      border: 1px solid #131a1f;
+      background: rgba(16, 23, 29, .88);
+      color: var(--actor-accent, #f6edcf);
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 13px;
+      white-space: nowrap;
+    }
+    .sim-bubble {
+      position: absolute;
+      z-index: 200;
+      max-width: 196px;
+      padding: 5px 7px;
+      border: 2px solid var(--bubble-accent, var(--gold));
+      background: rgba(20, 29, 36, .96);
+      color: var(--ink);
+      box-shadow: 2px 2px 0 rgba(0, 0, 0, .38);
+      font-size: 10px;
+      line-height: 1.3;
+      transform: translate(-50%, -100%);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 220ms ease, transform 220ms ease;
+    }
+    .sim-bubble.is-visible {
+      opacity: 1;
+      transform: translate(-50%, -106%);
+    }
+    .sim-bubble.is-banter { border-style: dashed; }
+    .sim-bubble-tag {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--dim);
+      font-size: 8px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .sim-bubble-text {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+    }
+    .sim-bubble::after {
+      position: absolute;
+      left: 50%;
+      bottom: -5px;
+      width: 6px;
+      height: 6px;
+      border-right: 2px solid var(--bubble-accent, var(--gold));
+      border-bottom: 2px solid var(--bubble-accent, var(--gold));
+      background: rgba(20, 29, 36, .96);
+      transform: translateX(-50%) rotate(45deg);
+      content: "";
+    }
+    .sim-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      padding: 7px 14px;
+      border-bottom: 1px solid #354750;
+      background: rgba(14, 20, 25, .65);
+      color: var(--muted);
+      font-size: 10px;
+    }
+    .sim-legend strong { color: var(--ink); }
+    @keyframes actor-step {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+    @keyframes actor-step-left {
+      0%, 100% { transform: scaleX(-1) translateY(0); }
+      50% { transform: scaleX(-1) translateY(-2px); }
+    }
+    @keyframes actor-hop {
+      0%, 70%, 100% { transform: translateY(0); }
+      82% { transform: translateY(-5px); }
+      92% { transform: translateY(-1px); }
+    }
+    .office-actor .pixel { width: 4px; height: 4px; }
+    @media (max-width: 720px) {
+      .office-sim { height: 310px; }
+      .sim-cube-desk { transform: translate(-50%, -46%) scale(.76); }
+      .sim-break-zone .break-props { transform: translateX(-50%) scale(.72); }
+      .office-actor { transform: translate(-50%, -78%) scale(.84); }
+      .sim-bubble { max-width: 132px; font-size: 7px; }
+    }
+    .office-floor {
+      padding: 18px 20px 22px;
+      background:
+        linear-gradient(rgba(12, 18, 22, .16) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(12, 18, 22, .16) 1px, transparent 1px),
+        linear-gradient(135deg, rgba(146, 215, 175, .04) 25%, transparent 25%) 0 0 / 24px 24px,
+        #222e36;
+      background-size: 16px 16px, 16px 16px, 32px 32px, auto;
+    }
+    .agent-group { margin-top: 0; }
+    .office-zone + .office-zone { margin-top: 18px; }
+    .agent-group-heading {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0 0 10px;
+      padding: 3px 8px;
+      border: 1px solid #415560;
+      background: rgba(15, 22, 27, .65);
+      color: var(--muted);
+      font-size: 9px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    .office-aisle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin: 16px 0;
+      padding: 6px 18px;
+      border-top: 2px dashed rgba(130, 156, 166, .25);
+      border-bottom: 2px dashed rgba(130, 156, 166, .25);
+      background: repeating-linear-gradient(90deg, rgba(16, 24, 30, .45) 0 18px, rgba(28, 39, 47, .35) 18px 36px);
+    }
+    .aisle-label {
+      color: rgba(184, 180, 158, .55);
+      font-size: 8px;
+      letter-spacing: .28em;
+      text-transform: uppercase;
+    }
+    .aisle-plant {
+      position: relative;
+      width: 14px;
+      height: 10px;
+      border: 2px solid #172026;
+      background: #9c6244;
+    }
+    .aisle-plant::before {
+      position: absolute;
+      top: -6px;
+      left: 1px;
+      width: 5px;
+      height: 6px;
+      background: #57b55f;
+      box-shadow: 5px -2px #7bd87f;
+      content: "";
+    }
+    .working-empty {
+      margin: 0;
+      padding: 10px 12px;
+      border: 1px dashed #4a606c;
+      background: rgba(17, 25, 31, .52);
+      color: var(--dim);
+      font-size: 9px;
+    }
+    .agent-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      align-items: stretch;
+    }
     .agent-card {
+      position: relative;
       display: flex;
       min-width: 0;
       flex-direction: column;
       align-items: stretch;
-      padding: 12px 11px;
-      border: 1px solid var(--line);
-      border-bottom: 3px solid var(--agent-accent, var(--line));
+      padding: 18px 13px 16px;
+      border: 4px solid #3c505b;
+      border-bottom: 4px solid var(--agent-accent, #3c505b);
       border-radius: 0;
       color: var(--ink);
-      background: linear-gradient(160deg, #25343c, #1b2830);
+      background:
+        repeating-conic-gradient(rgba(255, 255, 255, .016) 0% 25%, transparent 0% 50%) 0 0 / 16px 16px,
+        linear-gradient(to bottom, color-mix(in srgb, var(--agent-accent, #43544f) 9%, #25343d), #1c2830);
+      box-shadow:
+        inset 0 5px 0 #5b7482,
+        inset 0 9px 0 #233038,
+        inset 0 0 0 2px rgba(15, 21, 26, .45),
+        4px 6px 0 rgba(0, 0, 0, .34);
       text-align: left;
     }
-    .agent-topline { display: flex; justify-content: space-between; gap: 6px; color: var(--muted); font-size: 8px; letter-spacing: .08em; }
+    .agent-card::before {
+      position: absolute;
+      top: -6px;
+      left: 14px;
+      width: 34px;
+      height: 5px;
+      border: 1px solid #151c21;
+      background: var(--agent-accent, #5b7482);
+      content: "";
+    }
+    .agent-card::after {
+      position: absolute;
+      bottom: -4px;
+      left: 50%;
+      width: 44px;
+      height: 6px;
+      background: #1b252c;
+      transform: translateX(-50%);
+      content: "";
+    }
+    .agent-card.is-working {
+      box-shadow:
+        inset 0 5px 0 #6c8795,
+        inset 0 9px 0 #233038,
+        inset 0 0 18px color-mix(in srgb, var(--agent-accent, #92d7af) 18%, transparent),
+        4px 6px 0 rgba(0, 0, 0, .38);
+    }
+    .agent-card.is-waiting {
+      box-shadow:
+        inset 0 5px 0 #5a778b,
+        inset 0 9px 0 #22303a,
+        inset 0 0 14px rgba(142, 200, 237, .12),
+        4px 6px 0 rgba(0, 0, 0, .34);
+    }
+    .office-break-corner {
+      position: relative;
+      display: flex;
+      min-height: 205px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 18px 14px;
+      border: 3px dashed #4a606c;
+      background:
+        repeating-conic-gradient(rgba(255, 255, 255, .016) 0% 25%, transparent 0% 50%) 0 0 / 16px 16px,
+        radial-gradient(circle at center, rgba(244, 202, 120, .09) 0 42%, transparent 43%),
+        #1e2931;
+      text-align: center;
+    }
+    .break-props {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 20px;
+      height: 62px;
+    }
+    .water-cooler {
+      position: relative;
+      width: 24px;
+      height: 36px;
+      border: 2px solid #1a2126;
+      background: #dce2e0;
+      box-shadow: inset -4px 0 #bcc5c2, 2px 3px 0 rgba(0, 0, 0, .32);
+    }
+    .water-cooler::before {
+      position: absolute;
+      top: -22px;
+      left: 1px;
+      width: 18px;
+      height: 22px;
+      border: 2px solid #1a2126;
+      border-radius: 3px 3px 0 0;
+      background: linear-gradient(to right, #6bbce3 0 60%, #4997bf 60% 100%);
+      content: "";
+    }
+    .water-cooler::after {
+      position: absolute;
+      top: 10px;
+      left: 5px;
+      width: 5px;
+      height: 4px;
+      background: #d94b43;
+      box-shadow: 6px 0 #4997bf;
+      content: "";
+    }
+    .coffee-bar {
+      position: relative;
+      width: 58px;
+      height: 28px;
+      border: 2px solid #1a2126;
+      background: #8a623f;
+      box-shadow: inset 0 -5px #66472d, 2px 3px 0 rgba(0, 0, 0, .32);
+    }
+    .coffee-bar::before {
+      position: absolute;
+      top: -20px;
+      left: 6px;
+      width: 20px;
+      height: 20px;
+      border: 2px solid #1a2126;
+      background: #2f3840;
+      box-shadow: inset 4px 12px 0 #5b3a24;
+      content: "";
+    }
+    .coffee-bar::after {
+      position: absolute;
+      top: -12px;
+      right: 10px;
+      width: 10px;
+      height: 11px;
+      border: 2px solid #1a2126;
+      background: #d94b43;
+      content: "";
+    }
+    .coffee-bar .mug-steam {
+      top: -24px;
+      left: auto;
+      right: 13px;
+    }
+    .break-label {
+      color: var(--muted);
+      font-size: 9px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .break-sub {
+      color: var(--dim);
+      font-size: 8px;
+    }
+    .agent-topline { display: flex; justify-content: space-between; gap: 6px; color: var(--muted); font-size: 10px; letter-spacing: .08em; }
     .agent-visual-row {
       display: flex;
       min-height: 83px;
@@ -305,7 +977,8 @@
       align-items: center;
       gap: 5px;
     }
-    .agent-avatar.is-working { flex-basis: 78px; min-width: 78px; }
+    .agent-avatar.is-working { flex-basis: 88px; min-width: 88px; }
+    .agent-avatar.is-goofy { flex-basis: 54px; min-width: 54px; }
     .sprite {
       display: grid;
       grid-template-columns: repeat(7, var(--pixel-size));
@@ -314,147 +987,265 @@
       image-rendering: pixelated;
       filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, .35));
     }
+    .idle-stage {
+      position: relative;
+      display: flex;
+      width: 56px;
+      height: 62px;
+      align-items: flex-end;
+      justify-content: flex-start;
+      padding-left: 2px;
+      padding-bottom: 4px;
+    }
+    .idle-stage::before {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 24px;
+      height: 9px;
+      border: 2px solid #1c242a;
+      background: #8a623f;
+      box-shadow: inset 0 -2px #63442a, 1px 2px 0 rgba(0, 0, 0, .3);
+      content: "";
+    }
+    .idle-stage::after {
+      position: absolute;
+      right: 6px;
+      bottom: 9px;
+      width: 12px;
+      height: 9px;
+      border: 2px solid #1c242a;
+      background: #141c21;
+      box-shadow: inset 0 0 0 1px #4c5d68, 0 2px 0 #3f4c56;
+      content: "";
+    }
+    .idle-mug { z-index: 2; bottom: 8px !important; right: 1px !important; width: 9px !important; height: 9px !important; }
+    .idle-mug {
+      position: absolute;
+      right: 1px;
+      bottom: 4px;
+      width: 11px;
+      height: 11px;
+      border: 2px solid #22262c;
+      background: linear-gradient(to right, #d94b43 0 60%, #b5322c 60% 100%);
+      box-shadow: 2px 2px 0 rgba(0, 0, 0, .3);
+    }
+    .idle-mug::before {
+      position: absolute;
+      top: 2px;
+      right: -5px;
+      width: 4px;
+      height: 5px;
+      border: 2px solid #22262c;
+      border-left: 0;
+      content: "";
+    }
+    .mug-steam {
+      position: absolute;
+      top: -10px;
+      left: 1px;
+      width: 2px;
+      height: 5px;
+      background: #e9e4cf;
+      box-shadow: 4px -2px #e9e4cf;
+      opacity: .75;
+      animation: steam-rise 2.2s steps(3, end) infinite;
+    }
+    .idle-zzz {
+      position: absolute;
+      top: 0;
+      right: 2px;
+      color: var(--gold);
+      font-size: 9px;
+      font-weight: 900;
+      line-height: 1;
+      opacity: 0;
+      animation: zzz-float 3.4s ease-in-out infinite;
+    }
+    .idle-spark {
+      position: absolute;
+      top: 1px;
+      right: 15px;
+      width: 4px;
+      height: 4px;
+      background: var(--agent-accent, var(--gold));
+      box-shadow: 0 -5px transparent;
+      animation: spark-blink 2.4s steps(2, end) infinite;
+    }
     .coder-scene {
       position: relative;
-      flex: 0 0 76px;
-      width: 76px;
+      flex: 0 0 86px;
+      width: 86px;
       height: 70px;
       image-rendering: pixelated;
-      filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, .35));
+      filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, .38));
     }
     .coder-chair {
       position: absolute;
       z-index: 0;
-      top: 28px;
-      left: 44px;
-      width: 27px;
-      height: 17px;
-      border: 3px solid #43544f;
-      border-bottom: 0;
+      top: 22px;
+      left: 55px;
+      width: 25px;
+      height: 24px;
+      border: 2px solid #1e2329;
+      background: #54626b;
+      box-shadow: inset -4px 0 #3d4850;
     }
     .coder-chair::after {
       position: absolute;
-      bottom: -5px;
-      left: 5px;
-      width: 14px;
+      bottom: -15px;
+      left: 4px;
+      width: 16px;
       height: 3px;
-      background: #43544f;
+      background: #3d4850;
+      box-shadow: 7px -6px 0 -1px #3d4850, 0 2px #1e2329, 13px 2px #1e2329;
       content: "";
     }
     .coder-head {
       position: absolute;
-      z-index: 2;
-      top: 13px;
-      left: 50px;
-      width: 16px;
-      height: 13px;
+      z-index: 3;
+      top: 10px;
+      left: 49px;
+      width: 17px;
+      height: 14px;
+      border: 2px solid #1e2329;
       background: #f1bc86;
+      box-shadow: inset -3px -2px #de9f69;
+      animation: coder-nod 2.4s steps(2, end) infinite;
     }
     .coder-hair {
       position: absolute;
-      top: -4px;
-      left: -2px;
+      top: -6px;
+      left: -3px;
       width: 20px;
-      height: 5px;
-      background: #22262c;
-      box-shadow: -2px 4px #22262c, 2px 4px #22262c;
+      height: 7px;
+      border-top: 2px solid #1e2329;
+      background: #3a2a20;
+      box-shadow: -2px 4px #241913, 2px 4px #3a2a20, 4px 2px #241913;
     }
     .coder-eyes {
       position: absolute;
-      top: 6px;
-      left: 3px;
-      width: 2px;
+      top: 5px;
+      left: 2px;
+      width: 3px;
+      height: 3px;
+      background: #1e2329;
+      box-shadow: 6px 0 #1e2329;
+    }
+    .coder-mouth {
+      position: absolute;
+      bottom: 2px;
+      left: 5px;
+      width: 4px;
       height: 2px;
-      background: #22262c;
-      box-shadow: 6px 0 #22262c;
+      background: #8c4f3a;
     }
     .coder-neck {
       position: absolute;
-      z-index: 1;
-      top: 25px;
+      z-index: 2;
+      top: 23px;
       left: 55px;
-      width: 7px;
+      width: 6px;
       height: 5px;
-      background: #f1bc86;
+      background: #de9f69;
     }
     .coder-torso {
       position: absolute;
-      z-index: 1;
-      top: 28px;
-      left: 47px;
-      width: 23px;
-      height: 15px;
+      z-index: 2;
+      top: 26px;
+      left: 45px;
+      width: 25px;
+      height: 17px;
+      border: 2px solid #1e2329;
       background: var(--agent-accent, #92d7af);
-      box-shadow: -3px 4px #22262c, 3px 4px #22262c;
+      box-shadow: inset -4px 0 rgba(0, 0, 0, .2);
+    }
+    .coder-torso::after {
+      position: absolute;
+      top: 2px;
+      left: 7px;
+      width: 2px;
+      height: 7px;
+      background: #f6edcf;
+      box-shadow: 5px 0 #f6edcf;
+      content: "";
     }
     .coder-legs {
       position: absolute;
       z-index: 1;
-      top: 42px;
-      left: 49px;
-      width: 18px;
-      height: 6px;
-      background: #29374b;
+      top: 44px;
+      left: 46px;
+      width: 20px;
+      height: 8px;
+      border: 2px solid #1e2329;
+      background: #2b384b;
     }
     .coder-legs::before,
     .coder-legs::after {
       position: absolute;
-      bottom: -5px;
+      bottom: -8px;
       width: 9px;
-      height: 4px;
-      background: #22262c;
+      height: 5px;
+      border: 2px solid #1e2329;
+      background: #d8d5c8;
       content: "";
     }
-    .coder-legs::before { left: 0; }
+    .coder-legs::before { left: -2px; }
     .coder-legs::after { right: -3px; }
     .coder-arms {
       position: absolute;
-      z-index: 3;
-      top: 35px;
+      z-index: 4;
+      top: 33px;
       left: 29px;
-      width: 19px;
-      height: 4px;
-      background: #f1bc86;
+      width: 22px;
+      height: 5px;
+      border: 1px solid #1e2329;
+      background: var(--agent-accent, #92d7af);
     }
     .coder-hands {
       position: absolute;
       top: 1px;
-      left: -3px;
-      width: 7px;
-      height: 3px;
+      left: -4px;
+      width: 6px;
+      height: 4px;
+      border: 1px solid #1e2329;
       background: #f1bc86;
-      box-shadow: 2px 2px #f1bc86;
-      animation: typing-hands .42s steps(2, end) infinite;
+      box-shadow: 7px 1px #f1bc86;
+      animation: typing-hands .38s steps(2, end) infinite;
     }
     .coder-monitor {
       position: absolute;
       z-index: 2;
-      top: 5px;
-      left: 5px;
+      top: 8px;
+      left: 12px;
       display: flex;
-      width: 25px;
-      height: 21px;
+      width: 29px;
+      height: 23px;
       align-items: center;
       justify-content: center;
-      border: 2px solid var(--agent-accent, #92d7af);
-      background: #111b20;
+      border: 2px solid #1e2329;
+      outline: 2px solid #53626d;
+      outline-offset: -4px;
+      background: #0f1b22;
+      box-shadow: 0 0 8px color-mix(in srgb, var(--agent-accent, #92d7af) 35%, transparent);
     }
     .coder-monitor::before {
       position: absolute;
-      bottom: -17px;
-      left: 8px;
-      width: 5px;
-      height: 15px;
-      background: var(--agent-accent, #92d7af);
+      bottom: -15px;
+      left: 10px;
+      width: 6px;
+      height: 13px;
+      border: 1px solid #1e2329;
+      background: #53626d;
       content: "";
     }
     .coder-monitor::after {
       position: absolute;
-      bottom: -17px;
-      left: 5px;
-      width: 11px;
-      height: 2px;
-      background: var(--agent-accent, #92d7af);
+      bottom: -15px;
+      left: 6px;
+      width: 14px;
+      height: 3px;
+      background: #3b464f;
       content: "";
     }
     .coder-screen {
@@ -462,49 +1253,105 @@
       align-items: center;
       gap: 2px;
     }
-    .coder-screen .terminal-line { width: 9px; }
+    .coder-screen .terminal-line { width: 11px; }
     .terminal-line {
       width: 12px;
-      height: 5px;
+      height: 7px;
       background: repeating-linear-gradient(to bottom, #61a6ba 0 2px, transparent 2px 4px);
-      animation: code-shift 1.6s steps(2, end) infinite;
+      animation: code-shift 1.2s steps(2, end) infinite;
     }
     .terminal-cursor {
       width: 2px;
-      height: 7px;
+      height: 8px;
       background: #e9d88a;
-      animation: terminal-blink .8s steps(2, end) infinite;
+      animation: terminal-blink .65s steps(2, end) infinite;
+    }
+    .coder-plant {
+      position: absolute;
+      z-index: 3;
+      top: 34px;
+      left: 2px;
+      width: 8px;
+      height: 7px;
+      border: 1px solid #1e2329;
+      background: #c8c5b6;
+    }
+    .coder-plant::before {
+      position: absolute;
+      top: -7px;
+      left: -2px;
+      width: 4px;
+      height: 6px;
+      background: #57b55f;
+      box-shadow: 4px -2px #7bd87f, 6px 1px #44914a;
+      content: "";
     }
     .coder-desk {
       position: absolute;
-      z-index: 4;
-      top: 43px;
-      left: 1px;
-      width: 74px;
-      height: 4px;
+      z-index: 5;
+      top: 41px;
+      left: 0;
+      width: 84px;
+      height: 6px;
+      border: 2px solid #1e2329;
       background: #9a7049;
-      box-shadow: 0 2px #624b37;
+      box-shadow: inset 0 -2px #735032;
     }
     .coder-desk::before,
     .coder-desk::after {
       position: absolute;
-      top: 5px;
-      width: 3px;
-      height: 14px;
-      background: #76563b;
+      top: 4px;
+      width: 5px;
+      height: 17px;
+      border: 1px solid #1e2329;
+      background: #6f4e32;
       content: "";
     }
-    .coder-desk::before { left: 7px; }
-    .coder-desk::after { right: 7px; }
+    .coder-desk::before { left: 4px; }
+    .coder-desk::after { right: 5px; }
     .coder-keyboard {
       position: absolute;
-      z-index: 5;
-      top: 37px;
-      left: 7px;
+      z-index: 6;
+      top: 36px;
+      left: 21px;
       width: 25px;
       height: 5px;
-      border: 1px solid #92d7af;
-      background: repeating-linear-gradient(to right, #92d7af 0 3px, #17242a 3px 5px);
+      border: 1px solid #1e2329;
+      background: repeating-linear-gradient(to right, #92d7af 0 3px, #1d2c33 3px 5px);
+    }
+    .coder-flame { display: none; }
+    .coder-scene.is-frantic .coder-head {
+      animation: coder-panic .2s steps(2, end) infinite;
+    }
+    .coder-scene.is-frantic .coder-eyes {
+      background: #ffcf4d;
+      box-shadow: 6px 0 #ffcf4d, 0 -2px #ff7b39, 6px -2px #ff7b39;
+    }
+    .coder-scene.is-frantic .coder-mouth {
+      bottom: 1px;
+      left: 4px;
+      width: 6px;
+      height: 4px;
+      border: 1px solid #1e2329;
+      background: #ff7b39;
+    }
+    .coder-scene.is-frantic .coder-hands {
+      animation: typing-hands .16s steps(2, end) infinite;
+    }
+    .coder-scene.is-frantic .coder-monitor {
+      box-shadow: 0 0 10px rgba(255, 130, 67, .55);
+    }
+    .coder-scene.is-frantic .coder-flame {
+      position: absolute;
+      z-index: 7;
+      display: block;
+      top: 26px;
+      left: 21px;
+      width: 6px;
+      height: 8px;
+      background: #ff7b39;
+      box-shadow: 12px 1px #ff7b39, 2px -2px #ffcf4d, 14px -1px #ffcf4d;
+      animation: flame-flicker .24s steps(2, end) infinite;
     }
     .agent-bubble {
       position: relative;
@@ -515,7 +1362,7 @@
       color: var(--ink);
       background: color-mix(in srgb, var(--agent-accent, var(--line)) 15%, #1b2731);
       box-shadow: 2px 2px 0 rgba(0, 0, 0, .28);
-      font-size: 9px;
+      font-size: 11px;
       line-height: 1.35;
       overflow-wrap: anywhere;
     }
@@ -546,14 +1393,99 @@
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 5;
     }
+    .agent-bubble.is-banter {
+      border-style: dashed;
+    }
+    .agent-bubble-meta {
+      display: block;
+      margin-top: 3px;
+      color: var(--dim);
+      font-size: 9px;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+    .agent-bubble.bubble-updated {
+      animation: bubble-refresh 360ms ease-out 1;
+    }
+    @keyframes bubble-refresh {
+      0% { opacity: .62; transform: translateY(2px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
     .agent-card.is-waiting[data-agent-id="agent1"] .sprite { animation: wait-scout 3.2s ease-in-out infinite; transform-origin: center bottom; }
     .agent-card.is-waiting[data-agent-id="agent2"] .sprite { animation: wait-builder 2.7s steps(2, end) infinite; transform-origin: center bottom; }
     .agent-card.is-waiting[data-agent-id="agent3"] .sprite { animation: wait-verifier 3.6s ease-in-out infinite; }
     .agent-card.is-waiting[data-agent-id="agent4"] .sprite { animation: wait-releaser 3s ease-in-out infinite; transform-origin: center bottom; }
     .agent-card.is-waiting[data-agent-id="agent5"] .sprite { animation: wait-coordinator 3.4s ease-in-out infinite; transform-origin: center 25%; }
+    .agent-card.is-goofy[data-role-style="agent1"] .sprite { animation: goofy-scout 3.6s ease-in-out infinite; transform-origin: center bottom; }
+    .agent-card.is-goofy[data-role-style="agent2"] .sprite { animation: goofy-builder 2.8s steps(2, end) infinite; transform-origin: center bottom; }
+    .agent-card.is-goofy[data-role-style="agent3"] .sprite { animation: goofy-verifier 3.9s ease-in-out infinite; transform-origin: center bottom; }
+    .agent-card.is-goofy[data-role-style="agent4"] .sprite { animation: goofy-releaser 3.2s ease-in-out infinite; transform-origin: center bottom; }
+    .agent-card.is-goofy[data-role-style="agent5"] .sprite { animation: goofy-coordinator 3s ease-in-out infinite; transform-origin: center 30%; }
+    .agent-card.is-goofy .idle-mug { animation: mug-sip 3.8s steps(2, end) infinite; transform-origin: left bottom; }
     @keyframes typing-hands {
       0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(2px); }
+    }
+    @keyframes coder-nod {
+      0%, 100% { transform: translateY(0); }
       50% { transform: translateY(1px); }
+    }
+    @keyframes coder-panic {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(-1px, 1px); }
+    }
+    @keyframes flame-flicker {
+      0%, 100% { transform: translateY(0) scaleY(1); opacity: .95; }
+      50% { transform: translateY(-2px) scaleY(1.2); opacity: 1; }
+    }
+    @keyframes goofy-scout {
+      0%, 100% { transform: rotate(0) translateX(0); }
+      28% { transform: rotate(-4deg) translateX(-1px); }
+      62% { transform: rotate(4deg) translateX(1px); }
+    }
+    @keyframes goofy-builder {
+      0%, 100% { transform: translateY(0); }
+      45% { transform: translateY(-2px) rotate(-2deg); }
+      75% { transform: translateY(1px) scaleY(.97); }
+    }
+    @keyframes goofy-verifier {
+      0%, 72%, 100% { transform: translateY(0) rotate(0); }
+      82% { transform: translateY(-4px) rotate(3deg); }
+      91% { transform: translateY(0) rotate(-2deg); }
+    }
+    @keyframes goofy-releaser {
+      0%, 100% { transform: scale(1, 1); }
+      40% { transform: scale(.95, 1.04) translateY(-1px); }
+      75% { transform: scale(1.03, .97) translateY(1px); }
+    }
+    @keyframes goofy-coordinator {
+      0%, 100% { transform: rotate(0); }
+      25% { transform: rotate(4deg) translateY(-1px); }
+      55% { transform: rotate(-4deg) translateY(0); }
+      80% { transform: rotate(2deg) translateY(-2px); }
+    }
+    @keyframes mug-sip {
+      0%, 60%, 100% { transform: translateY(0) rotate(0); }
+      75% { transform: translate(-2px, -4px) rotate(-14deg); }
+      90% { transform: translate(-1px, -2px) rotate(-6deg); }
+    }
+    @keyframes steam-rise {
+      0% { transform: translateY(2px); opacity: .25; }
+      50% { transform: translateY(-1px); opacity: .85; }
+      100% { transform: translateY(-4px); opacity: 0; }
+    }
+    @keyframes zzz-float {
+      0%, 25%, 100% { transform: translate(0, 4px); opacity: 0; }
+      55% { transform: translate(2px, 0); opacity: .9; }
+      85% { transform: translate(4px, -4px); opacity: 0; }
+    }
+    @keyframes spark-blink {
+      0%, 65%, 100% { opacity: 0; }
+      75%, 88% { opacity: .9; }
+    }
+    @keyframes clock-tick {
+      from { transform: translateX(-50%) rotate(0deg); }
+      to { transform: translateX(-50%) rotate(360deg); }
     }
     @keyframes wait-scout {
       0%, 100% { transform: rotate(0); }
@@ -601,9 +1533,9 @@
     .pixel.W { background: #e9d88a; }
     .pixel.Y { background: #eff0d0; }
     .pixel.empty { background: transparent; }
-    .agent-name { display: block; font-size: 13px; font-weight: 900; }
-    .agent-role { display: block; min-height: 30px; color: var(--muted); font-size: 9px; }
-    .agent-assignment, .agent-detail { display: block; margin-top: 5px; color: var(--muted); font-size: 8px; overflow-wrap: anywhere; }
+    .agent-name { display: block; font-size: 15px; font-weight: 900; }
+    .agent-role { display: block; min-height: 30px; color: var(--muted); font-size: 11px; }
+    .agent-assignment, .agent-detail { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
     .agent-detail.blocker { color: var(--coral); }
     .agent-state {
       align-self: flex-start;
@@ -611,7 +1543,7 @@
       padding: 2px 6px;
       border: 1px solid currentColor;
       color: var(--dim);
-      font-size: 8px;
+      font-size: 10px;
       font-weight: 700;
       letter-spacing: .07em;
       line-height: 1.5;
@@ -625,7 +1557,7 @@
     .agent-state.idle { color: var(--muted); }
     .agent-state.missing { color: var(--dim); }
     .agent-state.stale { color: var(--gold); border-style: dashed; }
-    .agent-updated { margin-top: auto; padding-top: 8px; color: var(--muted); font-size: 8px; }
+    .agent-updated { margin-top: auto; padding-top: 8px; color: var(--muted); font-size: 10px; }
 
     .footer-note {
       display: flex;
@@ -635,7 +1567,7 @@
       padding-top: 12px;
       border-top: 1px solid var(--line);
       color: var(--dim);
-      font-size: 9px;
+      font-size: 11px;
     }
 
     .sr-only {
@@ -651,7 +1583,9 @@
     }
 
     @media (max-width: 900px) {
-      .agent-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .office-window { display: none; }
+      .office-break-corner { display: none; }
+      .agent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
       .timeline { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .stage::after { display: none; }
     }
@@ -674,8 +1608,11 @@
       .completion-caption { align-self: center; }
       .completion-breakdown { grid-column: 1 / -1; }
       .timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .agent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-      .agent-card { min-height: 200px; padding: 10px 9px; }
+      .office-wall { padding: 8px 12px 12px; gap: 10px; }
+      .office-board { min-width: 118px; }
+      .office-floor { padding: 12px 10px 14px; }
+      .agent-grid { grid-template-columns: 1fr; gap: 12px; }
+      .agent-card { min-height: 185px; padding: 16px 12px 14px; }
       .section-heading { align-items: flex-start; }
       .section-note { max-width: 42%; }
     }
@@ -693,7 +1630,23 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
       .agent-card.is-working .coder-hands,
+      .agent-card.is-working .coder-head,
+      .agent-card.is-working .coder-flame,
       .agent-card.is-waiting .sprite,
+      .agent-card.is-goofy .sprite,
+      .agent-card.is-goofy .idle-mug,
+      .agent-card.is-goofy .mug-steam,
+      .agent-card.is-goofy .idle-zzz,
+      .agent-card.is-goofy .idle-spark,
+      .office-clock::after,
+      .coffee-bar .mug-steam,
+      .sim-sleep-led,
+      .office-actor .office-actor-sprite,
+      .office-actor-mug,
+      .office-actor-mug::before,
+      .office-actor-zzz,
+      .sim-bubble,
+      .agent-bubble.bubble-updated,
       .terminal-line,
       .terminal-cursor { animation: none !important; }
     }
@@ -717,7 +1670,7 @@
 
     <main id="main-content">
       <div class="connection error" id="connection-banner" role="status" aria-live="polite">
-        <span class="connection-mark" aria-hidden="true">!</span>
+        <span class="connection-mark" id="connection-mark" aria-hidden="true">!</span>
         <div>
           <strong id="connection-title">Status unavailable</strong>
           <p id="connection-message">Waiting for the first status snapshot.</p>
@@ -749,21 +1702,52 @@
       <section class="agents-section" aria-labelledby="agents-heading">
         <div class="section-heading agents-heading">
           <div>
-            <div class="section-kicker">Reported workers · five character roles</div>
+            <div class="section-kicker">2D pixel office · LKKS LIBRARY AI AGENTS</div>
             <h2 id="agents-heading">Agent party</h2>
           </div>
-          <span class="agent-hint">Reported workers and static no-report characters.</span>
+          <span class="agent-hint">Active desks glow while idle cubicles lounge with coffee.</span>
         </div>
-        <section class="agent-group" aria-labelledby="working-heading">
-          <h3 class="agent-group-heading" id="working-heading">Working now</h3>
-          <div class="agent-grid" id="working-grid" aria-label="Fresh, working agents"></div>
-          <p class="working-empty" id="working-empty">No workers are currently reported by the tracker.</p>
-        </section>
-        <section class="agent-group" aria-labelledby="roster-heading">
-          <h3 class="agent-group-heading" id="roster-heading">Roster</h3>
-          <div class="agent-grid" id="agent-grid" aria-label="Other workflow agents"></div>
-          <p class="working-empty" id="roster-empty" hidden>No additional reported workers.</p>
-        </section>
+        <div class="office-room">
+          <div class="office-wall" aria-hidden="true">
+            <div class="office-window"></div>
+            <div class="office-clock"></div>
+            <div class="office-board">
+              <span>LKKS LIBRARY AI AGENTS</span>
+              <i class="board-lines"></i>
+            </div>
+            <div class="office-window"></div>
+            <div class="office-wall-plant"></div>
+          </div>
+          <div class="office-sim" id="office-sim" aria-hidden="true">
+            <div class="sim-hallway">
+              <span class="sim-hallway-label">roaming hallway</span>
+            </div>
+            <span class="sim-plant" style="left: 1%; top: 50%;"></span>
+            <span class="sim-plant" style="right: 1%; top: 50%;"></span>
+          </div>
+          <div class="sim-legend" aria-hidden="true">
+            <span><strong>Live floor:</strong> idle roles roam &amp; hang out in the break corner</span>
+            <span><strong>Working desks:</strong> active agents sit &amp; type (flames = repair/fix/retry)</span>
+            <span><strong>Bubbles:</strong> staggered random timing</span>
+          </div>
+          <div class="office-floor">
+            <section class="agent-group office-zone working-zone" aria-labelledby="working-heading">
+              <h3 class="agent-group-heading" id="working-heading">Working now · active desks</h3>
+              <div class="agent-grid" id="working-grid" aria-label="Fresh, working agents"></div>
+              <p class="working-empty" id="working-empty">No workers are currently reported by the tracker.</p>
+            </section>
+            <div class="office-aisle" aria-hidden="true">
+              <span class="aisle-plant"></span>
+              <span class="aisle-label">office hallway</span>
+              <span class="aisle-plant"></span>
+            </div>
+            <section class="agent-group office-zone roster-zone" aria-labelledby="roster-heading">
+              <h3 class="agent-group-heading" id="roster-heading">Roster · cubicles</h3>
+              <div class="agent-grid" id="agent-grid" aria-label="Other workflow agents"></div>
+              <p class="working-empty" id="roster-empty" hidden>No additional reported workers.</p>
+            </section>
+          </div>
+        </div>
       </section>
 
       <footer class="footer-note">
@@ -779,11 +1763,46 @@
 
       const HEARTBEAT_LIMIT = 10 * 60 * 1000;
       const roles = [
-        { id: "agent1", name: "Scout", roleLabel: "Discovery and eligibility", accent: "#92d7af", sprite: ["..GGG..", ".GGGGG.", ".GSKSG.", "..SSS..", ".BBSSB.", ".BBSSB.", "..BBB..", "..B.B.."] },
-        { id: "agent2", name: "Builder", roleLabel: "Implementation", accent: "#ed9d5a", sprite: ["..OOO..", ".OOOOO.", ".OSKSO.", "..SSS..", ".TTOTT.", ".TTTTT.", "..T.T..", ".T...T."] },
-        { id: "agent3", name: "Verifier", roleLabel: "Independent verification", accent: "#bda0e3", sprite: ["..PPP..", ".PPPPP.", ".PSKSP.", "..SSS..", ".VVSVV.", ".VVSVV.", "..V.V..", "..V.V.."] },
-        { id: "agent4", name: "Releaser", roleLabel: "Serialized release", accent: "#e78372", sprite: ["..RRR..", ".RRRRR.", ".RSKSR.", "..SSS..", ".CCSCC.", ".CCSCC.", "..C.C..", ".C...C."] },
-        { id: "agent5", name: "Coordinator", roleLabel: "Workflow coordination", accent: "#8ec8ed", sprite: ["..WWW..", ".WWWWW.", ".WSKSW.", "..SSS..", ".CWSWC.", ".CCSCC.", "..C.C..", "..C.C.."] }
+        {
+          id: "agent1", name: "Scout", roleLabel: "Discovery and eligibility", accent: "#92d7af",
+          sprite: ["..GGG..", ".GGGGG.", ".GSKSG.", "..SSS..", ".BBSSB.", ".BBSSB.", "..BBB..", "..B.B.."],
+          back: ["..GGG..", ".GGGGG.", ".GGGGG.", ".GGGGG.", ".BBBBB.", ".BBBBB.", "..BBB..", "..B.B.."],
+          sideA: ["..GGG..", ".GGGG..", ".GGKS..", "..SSS..", ".BBBS..", ".BBBB..", "..B.B..", ".B...B."],
+          sideB: ["..GGG..", ".GGGG..", ".GGKS..", "..SSS..", ".BBBB..", ".BBBS..", "..BB...", "..B.B.."],
+          quips: ["Checking the map upside down.", "Spotted a bug… nope, dust.", "Coffee first, scouting later.", "Stretching the pixels.", "Any new tickets out there?", "Polishing my binoculars."]
+        },
+        {
+          id: "agent2", name: "Builder", roleLabel: "Implementation", accent: "#ed9d5a",
+          sprite: ["..OOO..", ".OOOOO.", ".OSKSO.", "..SSS..", ".TTOTT.", ".TTTTT.", "..T.T..", ".T...T."],
+          back: ["..OOO..", ".OOOOO.", ".OOOOO.", ".OOOOO.", ".TTTTT.", ".TTTTT.", "..T.T..", ".T...T."],
+          sideA: ["..OOO..", ".OOOO..", ".OOKS..", "..SSS..", ".TTTS..", ".TTTT..", "..T.T..", ".T...T."],
+          sideB: ["..OOO..", ".OOOO..", ".OOKS..", "..SSS..", ".TTTT..", ".TTTS..", "..TT...", "..T.T.."],
+          quips: ["Keyboard is taking a nap.", "Zero semicolons harmed today.", "Sipping coffee, dreaming in CSS.", "My desk misses me.", "Waiting for the green light.", "Stacking imaginary pixels."]
+        },
+        {
+          id: "agent3", name: "Verifier", roleLabel: "Independent verification", accent: "#bda0e3",
+          sprite: ["..PPP..", ".PPPPP.", ".PSKSP.", "..SSS..", ".VVSVV.", ".VVSVV.", "..V.V..", "..V.V.."],
+          back: ["..PPP..", ".PPPPP.", ".PPPPP.", ".PPPPP.", ".VVVVV.", ".VVVVV.", "..V.V..", "..V.V.."],
+          sideA: ["..PPP..", ".PPPP..", ".PPKS..", "..SSS..", ".VVVS..", ".VVVV..", "..V.V..", ".V...V."],
+          sideB: ["..PPP..", ".PPPP..", ".PPKS..", "..SSS..", ".VVVV..", ".VVVS..", "..VV...", "..V.V.."],
+          quips: ["Squinting suspiciously at air.", "No bugs found. Nothing running.", "Testing this coffee: PASS.", "Clipboard ready. Kinda.", "Double-checking mug temp.", "Playwright is resting too."]
+        },
+        {
+          id: "agent4", name: "Releaser", roleLabel: "Serialized release", accent: "#e78372",
+          sprite: ["..RRR..", ".RRRRR.", ".RSKSR.", "..SSS..", ".CCSCC.", ".CCSCC.", "..C.C..", ".C...C."],
+          back: ["..RRR..", ".RRRRR.", ".RRRRR.", ".RRRRR.", ".CCCCC.", ".CCCCC.", "..C.C..", "..C.C.."],
+          sideA: ["..RRR..", ".RRRR..", ".RRKS..", "..SSS..", ".CCCS..", ".CCCC..", "..C.C..", ".C...C."],
+          sideB: ["..RRR..", ".RRRR..", ".RRKS..", "..SSS..", ".CCCC..", ".CCCS..", "..CC...", "..C.C.."],
+          quips: ["Lock polished and shiny.", "Keeping main safe and cozy.", "Standing by with confetti.", "Release button: covered.", "Refilling the deploy kettle.", "All quiet on prototype."]
+        },
+        {
+          id: "agent5", name: "Coordinator", roleLabel: "Workflow coordination", accent: "#8ec8ed",
+          sprite: ["..WWW..", ".WWWWW.", ".WSKSW.", "..SSS..", ".CWSWC.", ".CCSCC.", "..C.C..", "..C.C.."],
+          back: ["..WWW..", ".WWWWW.", ".WWWWW.", ".WWWWW.", ".CCCCC.", ".CCCCC.", "..C.C..", "..C.C.."],
+          sideA: ["..WWW..", ".WWWW..", ".WWKS..", "..SSS..", ".CCCS..", ".CCCC..", "..C.C..", ".C...C."],
+          sideB: ["..WWW..", ".WWWW..", ".WWKS..", "..SSS..", ".CCCC..", ".CCCS..", "..CC...", "..C.C.."],
+          quips: ["All five mugs accounted for.", "Scheduling a coffee break.", "Keeping the queue chill.", "Watching the checkpoint.", "Status: maximum vibing.", "Ready when you are."]
+        }
       ];
       const statusLabels = {
         idle: "Idle",
@@ -796,6 +1815,7 @@
       const elements = {
         refresh: document.getElementById("refresh-button"),
         banner: document.getElementById("connection-banner"),
+        bannerMark: document.getElementById("connection-mark"),
         bannerTitle: document.getElementById("connection-title"),
         bannerMessage: document.getElementById("connection-message"),
         issues: document.getElementById("issues-list"),
@@ -811,12 +1831,75 @@
         workingEmpty: document.getElementById("working-empty"),
         agentGrid: document.getElementById("agent-grid"),
         rosterEmpty: document.getElementById("roster-empty"),
+        officeSim: document.getElementById("office-sim"),
       };
       let currentSnapshot = null;
       let checkpointControlState = null;
       let feedUnavailable = false;
       let lastError = "";
+      let lastStatusCode = null;
+      let updatedTaskWorkerIds = new Set();
       let requestInFlight = false;
+      const banterState = new Map();
+      const banterTimers = new Map();
+      const prefersReducedMotion = () =>
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function pickQuip(role, previous) {
+        const list = role.quips;
+        if (!list || list.length === 0) return "Taking a coffee break.";
+        if (list.length === 1) return list[0];
+        let choice = list[Math.floor(Math.random() * list.length)];
+        let attempts = 0;
+        while (choice === previous && attempts < 6) {
+          choice = list[Math.floor(Math.random() * list.length)];
+          attempts += 1;
+        }
+        return choice;
+      }
+
+      function currentBanter(roleKey, role) {
+        if (!banterState.has(roleKey)) {
+          banterState.set(roleKey, pickQuip(role, ""));
+        }
+        return banterState.get(roleKey);
+      }
+
+      function clearBanterTimers() {
+        for (const timer of banterTimers.values()) window.clearTimeout(timer);
+        banterTimers.clear();
+      }
+
+      function scheduleBanterRotation(activeKeys) {
+        for (const [key, timer] of banterTimers.entries()) {
+          if (!activeKeys.has(key)) {
+            window.clearTimeout(timer);
+            banterTimers.delete(key);
+          }
+        }
+        if (prefersReducedMotion()) return;
+        for (const [key, role] of activeKeys.entries()) {
+          if (banterTimers.has(key)) continue;
+          const delay = 4500 + Math.floor(Math.random() * 4000);
+          const timer = window.setTimeout(() => {
+            banterTimers.delete(key);
+            const next = pickQuip(role, banterState.get(key));
+            banterState.set(key, next);
+            const escaped = key.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+            const bubble = document.querySelector('.agent-bubble[data-banter-key="' + escaped + '"]');
+            if (!bubble) return;
+            const textEl = bubble.querySelector(".agent-bubble-text");
+            if (textEl) textEl.textContent = next;
+            bubble.setAttribute("aria-label", "Idle banter, no active report: " + next);
+            bubble.classList.remove("bubble-updated");
+            void bubble.offsetWidth;
+            bubble.classList.add("bubble-updated");
+            scheduleBanterRotation(new Map([[key, role]]));
+          }, delay);
+          banterTimers.set(key, timer);
+        }
+      }
 
       function node(tag, className, text) {
         const element = document.createElement(tag);
@@ -938,11 +2021,16 @@
         return sprite;
       }
 
-      function drawCodingScene() {
-        const scene = node("span", "coder-scene");
+      function isFranticWork(worker) {
+        const text = (worker.currentTask || "") + " " + (worker.blocker || "");
+        return /\b(repair|fix|fail|error|retry|hotfix|urgent|debug)\b/i.test(text);
+      }
+
+      function drawCodingScene(frantic = false) {
+        const scene = node("span", frantic ? "coder-scene is-frantic" : "coder-scene");
         scene.setAttribute("aria-hidden", "true");
         const head = node("span", "coder-head");
-        head.append(node("span", "coder-hair"), node("span", "coder-eyes"));
+        head.append(node("span", "coder-hair"), node("span", "coder-eyes"), node("span", "coder-mouth"));
         const monitor = node("span", "coder-monitor");
         const screen = node("span", "coder-screen");
         screen.append(node("span", "terminal-line"), node("span", "terminal-cursor"));
@@ -956,18 +2044,53 @@
           node("span", "coder-torso"),
           head,
           arms,
+          node("span", "coder-plant"),
           monitor,
           node("span", "coder-keyboard"),
+          node("span", "coder-flame"),
           node("span", "coder-desk")
         );
         return scene;
       }
 
+      function drawGoofyStage(agentRole) {
+        const stage = node("span", "idle-stage");
+        stage.setAttribute("aria-hidden", "true");
+        stage.appendChild(drawSprite(agentRole));
+        const mug = node("span", "idle-mug");
+        mug.appendChild(node("span", "mug-steam"));
+        stage.appendChild(mug);
+        if (agentRole.id === "agent2" || agentRole.id === "agent4") {
+          stage.appendChild(node("span", "idle-zzz", "z"));
+        } else {
+          stage.appendChild(node("span", "idle-spark"));
+        }
+        return stage;
+      }
+
+      function createBreakCorner() {
+        const corner = node("div", "office-break-corner");
+        corner.setAttribute("aria-hidden", "true");
+        const props = node("div", "break-props");
+        const cooler = node("span", "water-cooler");
+        const bar = node("span", "coffee-bar");
+        bar.appendChild(node("span", "mug-steam"));
+        props.append(cooler, bar);
+        corner.append(
+          props,
+          node("span", "break-label", "Break corner"),
+          node("span", "break-sub", "Coffee & watercooler")
+        );
+        return corner;
+      }
+
       function renderStaticRoleCards() {
         const fragment = document.createDocumentFragment();
+        const activeBanterKeys = new Map();
         for (const person of roles) {
-          const card = node("article", "agent-card static-role");
+          const card = node("article", "agent-card static-role is-goofy");
           card.style.setProperty("--agent-accent", person.accent);
+          card.dataset.roleStyle = person.id;
           card.setAttribute("aria-label", person.name + ", " + person.roleLabel + ", no active report.");
 
           const topLine = node("span", "agent-topline");
@@ -975,12 +2098,19 @@
           card.appendChild(topLine);
 
           const visualRow = node("span", "agent-visual-row");
-          const avatar = node("span", "agent-avatar");
-          avatar.appendChild(drawSprite(person));
+          const avatar = node("span", "agent-avatar is-goofy");
+          avatar.appendChild(drawGoofyStage(person));
           visualRow.append(avatar);
-          const bubble = node("span", "agent-bubble");
-          bubble.setAttribute("aria-label", "No active task report.");
-          bubble.appendChild(node("span", "agent-bubble-text", "No active task report."));
+          const banterKey = "static:" + person.id;
+          const quip = currentBanter(banterKey, person);
+          activeBanterKeys.set(banterKey, person);
+          const bubble = node("span", "agent-bubble is-banter");
+          bubble.dataset.banterKey = banterKey;
+          bubble.setAttribute("aria-label", "Idle banter, no active report: " + quip);
+          bubble.append(
+            node("span", "agent-bubble-text", quip),
+            node("span", "agent-bubble-meta", "banter · no active report")
+          );
           visualRow.appendChild(bubble);
           card.appendChild(visualRow);
           card.appendChild(node("span", "agent-name", person.name));
@@ -991,8 +2121,475 @@
         elements.workingGrid.replaceChildren();
         elements.workingEmpty.textContent = "No workers are currently reported by the tracker.";
         elements.workingEmpty.hidden = false;
+        fragment.appendChild(createBreakCorner());
         elements.agentGrid.replaceChildren(fragment);
         elements.rosterEmpty.hidden = true;
+        scheduleBanterRotation(activeBanterKeys);
+        syncOfficeSim([], false);
+      }
+
+      // --- Live 2D Pixel Office Roaming Engine ---
+      const SIM_CUBES = {
+        agent1: { left: 3, top: 8, row: "back", doorX: 17, doorY: 49, seatX: 17, seatY: 29, standX: 11, standY: 36 },
+        agent2: { left: 36, top: 8, row: "back", doorX: 50, doorY: 49, seatX: 50, seatY: 29, standX: 44, standY: 36 },
+        agent3: { left: 69, top: 8, row: "back", doorX: 83, doorY: 49, seatX: 83, seatY: 29, standX: 77, standY: 36 },
+        agent4: { left: 3, top: 63, row: "front", doorX: 17, doorY: 58, seatX: 17, seatY: 82, standX: 11, standY: 84 },
+        agent5: { left: 36, top: 63, row: "front", doorX: 50, doorY: 58, seatX: 50, seatY: 82, standX: 44, standY: 84 },
+      };
+      const BREAK_SPOTS = [
+        { x: 75, y: 82, facing: "front", goofy: "sip" },
+        { x: 83, y: 86, facing: "front", goofy: "hop" },
+        { x: 91, y: 82, facing: "back", goofy: "sip" },
+        { x: 78, y: 92, facing: "side-right", goofy: "sip" },
+        { x: 89, y: 92, facing: "side-left", goofy: "nap" },
+      ];
+      const INITIAL_SPOTS = [
+        { x: 17, y: 50, facing: "front", goofy: "peek" },
+        { x: 46, y: 55, facing: "side-right", goofy: "hop" },
+        { x: 75, y: 82, facing: "front", goofy: "sip" },
+        { x: 25, y: 57, facing: "back", goofy: "peek" },
+        { x: 89, y: 86, facing: "side-left", goofy: "sip" },
+      ];
+      const HALLWAY_Y = 54;
+      const GOOFY_MOVES = ["sip", "hop", "peek", "nap"];
+      const simState = {
+        initialized: false,
+        cubes: new Map(),
+        actors: new Map(),
+        bubble: null,
+        bubbleTimer: null,
+        bubbleHideTimer: null,
+        lastFrameMs: 0,
+        rafId: null,
+        roleStates: new Map(),
+      };
+
+      function renderSpriteGrid(container, rows) {
+        container.replaceChildren();
+        for (const row of rows) {
+          for (const color of row) {
+            container.appendChild(node("span", color === "." ? "pixel empty" : "pixel " + color));
+          }
+        }
+      }
+
+      function applyActorPose(actor, pose, frameIndex) {
+        const key = pose + ":" + (frameIndex % 2);
+        if (actor.poseKey === key) return;
+        actor.poseKey = key;
+        const spriteEl = actor.spriteEl;
+        spriteEl.classList.remove("face-left");
+        if (pose === "back") {
+          renderSpriteGrid(spriteEl, actor.role.back);
+        } else if (pose === "side-right") {
+          renderSpriteGrid(spriteEl, frameIndex % 2 === 0 ? actor.role.sideA : actor.role.sideB);
+        } else if (pose === "side-left") {
+          spriteEl.classList.add("face-left");
+          renderSpriteGrid(spriteEl, frameIndex % 2 === 0 ? actor.role.sideA : actor.role.sideB);
+        } else {
+          renderSpriteGrid(spriteEl, actor.role.sprite);
+        }
+      }
+
+      function buildDeskScene(accent, occupied, frantic) {
+        const wrapper = node("div", occupied ? "sim-cube-desk" : "sim-cube-desk is-empty");
+        const scene = node("span", occupied && frantic ? "coder-scene is-frantic" : "coder-scene");
+        scene.style.setProperty("--agent-accent", accent);
+        const monitor = node("span", "coder-monitor");
+        const screen = node("span", "coder-screen");
+        screen.append(node("span", "terminal-line"), node("span", "terminal-cursor"));
+        monitor.appendChild(screen);
+        if (!occupied) {
+          monitor.appendChild(node("span", "sim-sleep-led"));
+        }
+        if (occupied) {
+          const head = node("span", "coder-head");
+          head.append(node("span", "coder-hair"), node("span", "coder-eyes"), node("span", "coder-mouth"));
+          const arms = node("span", "coder-arms");
+          arms.appendChild(node("span", "coder-hands"));
+          scene.append(
+            node("span", "coder-chair"),
+            node("span", "coder-legs"),
+            node("span", "coder-neck"),
+            node("span", "coder-torso"),
+            head,
+            arms,
+            node("span", "coder-plant"),
+            monitor,
+            node("span", "coder-keyboard"),
+            node("span", "coder-flame"),
+            node("span", "coder-desk")
+          );
+        } else {
+          scene.append(
+            node("span", "sim-desk-empty-chair"),
+            node("span", "coder-plant"),
+            monitor,
+            node("span", "coder-keyboard"),
+            node("span", "coder-desk")
+          );
+        }
+        wrapper.appendChild(scene);
+        return wrapper;
+      }
+
+      function initOfficeSim() {
+        if (simState.initialized || !elements.officeSim) return;
+        simState.initialized = true;
+
+        for (const role of roles) {
+          const spec = SIM_CUBES[role.id];
+          const cube = node("div", "sim-cube row-" + spec.row);
+          cube.style.left = spec.left + "%";
+          cube.style.top = spec.top + "%";
+          cube.style.setProperty("--cube-accent", role.accent);
+          cube.dataset.label = role.name;
+          const deskWrap = buildDeskScene(role.accent, false, false);
+          cube.appendChild(deskWrap);
+          elements.officeSim.appendChild(cube);
+          simState.cubes.set(role.id, { el: cube, deskEl: deskWrap, mode: "empty", spec });
+        }
+
+        const breakZone = node("div", "sim-break-zone");
+        const props = node("div", "break-props");
+        const bar = node("span", "coffee-bar");
+        bar.appendChild(node("span", "mug-steam"));
+        props.append(node("span", "water-cooler"), bar);
+        breakZone.append(props, node("span", "break-label", "Break corner · coffee & water"));
+        elements.officeSim.appendChild(breakZone);
+
+        roles.forEach((role, index) => {
+          const spot = INITIAL_SPOTS[index % INITIAL_SPOTS.length];
+          const actorEl = node("div", "office-actor");
+          actorEl.style.setProperty("--actor-accent", role.accent);
+          actorEl.dataset.simRole = role.id;
+          const spriteEl = node("span", "office-actor-sprite");
+          const mugEl = node("span", "office-actor-mug");
+          const zzzEl = node("span", "office-actor-zzz", "z");
+          const nameEl = node("span", "office-actor-name", role.name);
+          actorEl.append(spriteEl, mugEl, zzzEl, nameEl);
+          elements.officeSim.appendChild(actorEl);
+
+          const actor = {
+            role,
+            el: actorEl,
+            spriteEl,
+            x: spot.x,
+            y: spot.y,
+            path: [],
+            walkFrame: 0,
+            walkFrameTimer: 0,
+            poseKey: "",
+            facing: spot.facing,
+            goofy: spot.goofy,
+            pauseMs: 600 + index * 900 + Math.floor(Math.random() * 1200),
+            mode: "roam",
+            taskText: "",
+            frantic: false,
+            seated: false,
+          };
+          applyActorPose(actor, actor.facing, 0);
+          positionActor(actor);
+          simState.actors.set(role.id, actor);
+        });
+
+        const bubbleEl = node("div", "sim-bubble");
+        const tagEl = node("span", "sim-bubble-tag");
+        const textEl = node("span", "sim-bubble-text");
+        bubbleEl.append(tagEl, textEl);
+        elements.officeSim.appendChild(bubbleEl);
+        simState.bubble = { el: bubbleEl, tagEl, textEl, roleId: null };
+
+        if (!prefersReducedMotion()) {
+          simState.lastFrameMs = performance.now();
+          simState.rafId = window.requestAnimationFrame(stepOfficeSim);
+          scheduleNextSimBubble();
+        }
+      }
+
+      function positionActor(actor) {
+        actor.el.style.left = actor.x.toFixed(2) + "%";
+        actor.el.style.top = actor.y.toFixed(2) + "%";
+        actor.el.style.zIndex = String(15 + Math.round(actor.y));
+      }
+
+      function buildPathTo(actor, targetX, targetY) {
+        const path = [];
+        const exitX = actor.x < 34 ? 17 : actor.x < 67 ? 50 : (actor.y < HALLWAY_Y ? 83 : 76);
+        if (Math.abs(actor.y - HALLWAY_Y) > 6) {
+          path.push({ x: exitX, y: actor.y });
+          path.push({ x: exitX, y: HALLWAY_Y });
+        }
+        path.push({ x: targetX, y: HALLWAY_Y });
+        if (Math.abs(targetY - HALLWAY_Y) > 2) {
+          path.push({ x: targetX, y: targetY });
+        }
+        return path;
+      }
+
+      function spotIsClear(actor, x, y) {
+        for (const other of simState.actors.values()) {
+          if (other === actor || other.seated) continue;
+          const dest = other.path.length > 0 ? other.path[other.path.length - 1] : other;
+          if (Math.hypot(dest.x - x, dest.y - y) < 8) return false;
+        }
+        return true;
+      }
+
+      function pickRoamDestination(actor) {
+        const spec = SIM_CUBES[actor.role.id];
+        for (let attempt = 0; attempt < 8; attempt += 1) {
+          const roll = Math.random();
+          let candidate;
+          if (roll < 0.52) {
+            const spot = BREAK_SPOTS[Math.floor(Math.random() * BREAK_SPOTS.length)];
+            candidate = {
+              x: spot.x + (Math.random() * 2 - 1),
+              y: spot.y + (Math.random() * 1.5 - 0.75),
+              facing: Math.random() < 0.35 ? "back" : spot.facing,
+              goofy: GOOFY_MOVES[Math.floor(Math.random() * GOOFY_MOVES.length)],
+              waitMs: 2800 + Math.floor(Math.random() * 3400),
+            };
+          } else if (roll < 0.8) {
+            candidate = {
+              x: 10 + Math.random() * 78,
+              y: HALLWAY_Y + (Math.random() * 4 - 2),
+              facing: Math.random() < 0.45 ? "back" : "front",
+              goofy: GOOFY_MOVES[Math.floor(Math.random() * GOOFY_MOVES.length)],
+              waitMs: 1800 + Math.floor(Math.random() * 2600),
+            };
+          } else {
+            candidate = {
+              x: spec.doorX,
+              y: spec.doorY,
+              facing: spec.row === "back" ? "back" : "front",
+              goofy: Math.random() < 0.5 ? "peek" : "sip",
+              waitMs: 2000 + Math.floor(Math.random() * 2600),
+            };
+          }
+          if (spotIsClear(actor, candidate.x, candidate.y)) return candidate;
+        }
+        return {
+          x: spec.doorX,
+          y: spec.doorY,
+          facing: spec.row === "back" ? "back" : "front",
+          goofy: "sip",
+          waitMs: 2200,
+        };
+      }
+
+      function setCubeDeskMode(roleId, mode, frantic) {
+        const cube = simState.cubes.get(roleId);
+        if (!cube) return;
+        const desired = mode + ":" + (frantic ? "1" : "0");
+        if (cube.mode === desired) return;
+        cube.mode = desired;
+        const occupied = mode === "working";
+        cube.el.classList.toggle("is-occupied", occupied);
+        const newDesk = buildDeskScene(cube.el.style.getPropertyValue("--cube-accent"), occupied, frantic);
+        cube.deskEl.replaceWith(newDesk);
+        cube.deskEl = newDesk;
+      }
+
+      function setActorGoofyClasses(actor, activeMove) {
+        actor.el.classList.remove("goofy-hop", "goofy-peek", "goofy-nap", "goofy-sip", "is-waiting");
+        if (activeMove === "waiting") {
+          actor.el.classList.add("is-waiting");
+        } else if (activeMove) {
+          actor.el.classList.add("goofy-" + activeMove);
+        }
+      }
+
+      function syncOfficeSim(workers, canAnimateGlobal) {
+        initOfficeSim();
+        if (!simState.initialized) return;
+
+        const byRole = new Map();
+        for (const worker of workers) {
+          const existing = byRole.get(worker.agent);
+          if (!existing || worker.status === "working" || (existing.status !== "working" && worker.status === "waiting")) {
+            byRole.set(worker.agent, worker);
+          }
+        }
+
+        const now = Date.now();
+        for (const role of roles) {
+          const actor = simState.actors.get(role.id);
+          const spec = SIM_CUBES[role.id];
+          const worker = byRole.get(role.id);
+          const fresh = worker && canAnimateGlobal && !workerIsStale(worker, now);
+
+          if (fresh && worker.status === "working") {
+            actor.mode = "working";
+            actor.taskText = worker.currentTask.trim() || "Working on assigned task.";
+            actor.frantic = isFranticWork(worker);
+            actor.targetDest = null;
+            if (prefersReducedMotion()) {
+              actor.seated = true;
+              actor.el.classList.add("is-seated");
+              setCubeDeskMode(role.id, "working", actor.frantic);
+            } else if (!actor.seated && actor.path.length === 0) {
+              actor.path = buildPathTo(actor, spec.doorX, spec.doorY);
+            }
+          } else if (fresh && worker.status === "waiting") {
+            actor.mode = "waiting";
+            actor.taskText = worker.currentTask.trim() || "Waiting for predecessor gate.";
+            actor.frantic = false;
+            actor.seated = false;
+            actor.el.classList.remove("is-seated");
+            setCubeDeskMode(role.id, "empty", false);
+            if (prefersReducedMotion()) {
+              actor.x = spec.doorX;
+              actor.y = spec.doorY;
+              positionActor(actor);
+              applyActorPose(actor, "front", 0);
+              setActorGoofyClasses(actor, "waiting");
+            } else {
+              actor.path = buildPathTo(actor, spec.doorX, spec.doorY);
+            }
+          } else {
+            actor.mode = "roam";
+            actor.taskText = worker && worker.currentTask.trim() ? worker.currentTask.trim() : "";
+            actor.frantic = false;
+            actor.seated = false;
+            actor.el.classList.remove("is-seated");
+            setCubeDeskMode(role.id, "empty", false);
+            if (prefersReducedMotion()) {
+              const spot = BREAK_SPOTS[roles.indexOf(role) % BREAK_SPOTS.length];
+              actor.x = spot.x;
+              actor.y = spot.y;
+              positionActor(actor);
+              applyActorPose(actor, spot.facing, 0);
+              setActorGoofyClasses(actor, "");
+            }
+          }
+        }
+      }
+
+      function stepOfficeSim(nowMs) {
+        const dt = Math.min(80, Math.max(10, nowMs - simState.lastFrameMs)) / 1000;
+        simState.lastFrameMs = nowMs;
+        const speed = 15.5; // % per second
+
+        for (const actor of simState.actors.values()) {
+          const spec = SIM_CUBES[actor.role.id];
+          if (actor.mode === "working" && actor.seated) {
+            actor.el.classList.remove("is-walking");
+            setActorGoofyClasses(actor, "");
+            continue;
+          }
+
+          if (actor.path.length > 0) {
+            const target = actor.path[0];
+            const dx = target.x - actor.x;
+            const dy = target.y - actor.y;
+            const dist = Math.hypot(dx, dy);
+            actor.el.classList.add("is-walking");
+            setActorGoofyClasses(actor, "");
+
+            actor.walkFrameTimer += dt;
+            if (actor.walkFrameTimer >= 0.16) {
+              actor.walkFrameTimer = 0;
+              actor.walkFrame = (actor.walkFrame + 1) % 2;
+            }
+
+            if (Math.abs(dx) >= Math.abs(dy)) {
+              applyActorPose(actor, dx >= 0 ? "side-right" : "side-left", actor.walkFrame);
+            } else {
+              applyActorPose(actor, dy >= 0 ? "front" : "back", actor.walkFrame);
+            }
+
+            if (dist <= speed * dt) {
+              actor.x = target.x;
+              actor.y = target.y;
+              actor.path.shift();
+              if (actor.path.length === 0) {
+                actor.el.classList.remove("is-walking");
+                if (actor.mode === "working") {
+                  actor.seated = true;
+                  actor.el.classList.add("is-seated");
+                  setCubeDeskMode(actor.role.id, "working", actor.frantic);
+                } else if (actor.mode === "waiting") {
+                  applyActorPose(actor, spec.row === "back" ? "front" : "front", 0);
+                  setActorGoofyClasses(actor, "waiting");
+                } else if (actor.nextFacing) {
+                  applyActorPose(actor, actor.nextFacing, 0);
+                  setActorGoofyClasses(actor, actor.nextGoofy);
+                  actor.pauseMs = actor.nextWaitMs || 2400;
+                }
+              }
+            } else {
+              actor.x += (dx / dist) * speed * dt;
+              actor.y += (dy / dist) * speed * dt;
+            }
+            positionActor(actor);
+          } else {
+            actor.el.classList.remove("is-walking");
+            if (actor.mode === "roam") {
+              actor.pauseMs -= dt * 1000;
+              if (actor.pauseMs <= 0) {
+                const dest = pickRoamDestination(actor);
+                actor.nextFacing = dest.facing;
+                actor.nextGoofy = dest.goofy;
+                actor.nextWaitMs = dest.waitMs;
+                actor.path = buildPathTo(actor, dest.x, dest.y);
+              }
+            }
+          }
+        }
+
+        // Keep visible floating bubble anchored cleanly above its actor/desk
+        if (simState.bubble && simState.bubble.roleId && simState.bubble.el.classList.contains("is-visible")) {
+          positionSimBubble(simState.bubble.roleId);
+        }
+
+        simState.rafId = window.requestAnimationFrame(stepOfficeSim);
+      }
+
+      function positionSimBubble(roleId) {
+        const bubble = simState.bubble;
+        const actor = simState.actors.get(roleId);
+        const spec = SIM_CUBES[roleId];
+        if (!bubble || !actor || !spec) return;
+        const bx = actor.seated ? spec.seatX : actor.x;
+        const by = actor.seated ? spec.seatY - 13 : actor.y - 14.5;
+        bubble.el.style.left = Math.min(88, Math.max(12, bx)).toFixed(2) + "%";
+        bubble.el.style.top = Math.max(16, by).toFixed(2) + "%";
+      }
+
+      function scheduleNextSimBubble() {
+        if (prefersReducedMotion()) return;
+        if (simState.bubbleTimer) window.clearTimeout(simState.bubbleTimer);
+        const delay = 1800 + Math.floor(Math.random() * 2800);
+        simState.bubbleTimer = window.setTimeout(() => {
+          const actors = [...simState.actors.values()];
+          const speaker = actors[Math.floor(Math.random() * actors.length)];
+          if (speaker && simState.bubble) {
+            const isRealTask = speaker.mode === "working" || speaker.mode === "waiting";
+            const text = isRealTask
+              ? speaker.taskText
+              : (speaker.taskText || pickQuip(speaker.role, simState.bubble.textEl.textContent));
+            const isBanter = !isRealTask && !speaker.taskText;
+            simState.bubble.roleId = speaker.role.id;
+            simState.bubble.el.style.setProperty("--bubble-accent", speaker.role.accent);
+            simState.bubble.el.classList.toggle("is-banter", isBanter);
+            simState.bubble.tagEl.textContent = isBanter
+              ? speaker.role.name + " · banter"
+              : speaker.role.name + " · " + speaker.mode;
+            simState.bubble.textEl.textContent = text;
+            positionSimBubble(speaker.role.id);
+            simState.bubble.el.classList.add("is-visible");
+
+            if (simState.bubbleHideTimer) window.clearTimeout(simState.bubbleHideTimer);
+            const showMs = 3000 + Math.floor(Math.random() * 1800);
+            simState.bubbleHideTimer = window.setTimeout(() => {
+              if (simState.bubble) simState.bubble.el.classList.remove("is-visible");
+              scheduleNextSimBubble();
+            }, showMs);
+          } else {
+            scheduleNextSimBubble();
+          }
+        }, delay);
       }
 
       function renderAgentCards() {
@@ -1004,6 +2601,7 @@
 
         const workingFragment = document.createDocumentFragment();
         const rosterFragment = document.createDocumentFragment();
+        const activeBanterKeys = new Map();
         const now = Date.now();
         let workingCount = 0;
 
@@ -1014,13 +2612,16 @@
           card.setAttribute("aria-label", worker.name + ", " + worker.id + ", " + worker.role + ", " + stateLabel(worker, now) + ".");
           card.dataset.workerId = worker.id;
           card.dataset.agentId = worker.agent;
+          card.dataset.roleStyle = worker.agent;
           const canAnimate = !feedUnavailable &&
             currentSnapshot?.controlState === "RUNNING" &&
             !workerIsStale(worker, now);
           const isWorking = canAnimate && worker.status === "working";
           const isWaiting = canAnimate && worker.status === "waiting";
+          const isGoofy = !isWorking && !isWaiting && !workerIsStale(worker, now) && worker.status !== "blocked";
           if (isWorking) card.classList.add("is-working");
           if (isWaiting) card.classList.add("is-waiting");
+          if (isGoofy) card.classList.add("is-goofy");
 
           const topLine = node("span", "agent-topline");
           topLine.append(node("span", "", worker.id));
@@ -1031,18 +2632,40 @@
           const avatar = node("span", "agent-avatar");
           if (isWorking) {
             avatar.classList.add("is-working");
-            avatar.appendChild(drawCodingScene());
+            avatar.appendChild(drawCodingScene(isFranticWork(worker)));
+          } else if (isGoofy) {
+            avatar.classList.add("is-goofy");
+            avatar.appendChild(drawGoofyStage(person));
           } else {
             avatar.appendChild(drawSprite(person));
           }
           visualRow.appendChild(avatar);
-          const taskText = worker.currentTask.trim()
-            ? worker.currentTask
-            : "No current task reported.";
-          const bubble = node("span", "agent-bubble");
-          bubble.title = taskText;
-          bubble.setAttribute("aria-label", "Current task: " + taskText);
-          bubble.appendChild(node("span", "agent-bubble-text", taskText));
+          const hasReportedTask = Boolean(worker.currentTask.trim());
+          const useBanter = !hasReportedTask && isGoofy;
+          let bubble;
+          if (useBanter) {
+            const banterKey = "worker:" + worker.id;
+            const quip = currentBanter(banterKey, person);
+            activeBanterKeys.set(banterKey, person);
+            bubble = node("span", "agent-bubble is-banter");
+            bubble.dataset.banterKey = banterKey;
+            bubble.setAttribute("aria-label", "Idle banter, no active report: " + quip);
+            bubble.append(
+              node("span", "agent-bubble-text", quip),
+              node("span", "agent-bubble-meta", "banter · no active task")
+            );
+          } else {
+            const taskText = hasReportedTask
+              ? worker.currentTask
+              : "No current task reported.";
+            bubble = node("span", "agent-bubble");
+            if (!feedUnavailable && updatedTaskWorkerIds.has(worker.id)) {
+              bubble.classList.add("bubble-updated");
+            }
+            bubble.title = taskText;
+            bubble.setAttribute("aria-label", "Current task: " + taskText);
+            bubble.appendChild(node("span", "agent-bubble-text", taskText));
+          }
           visualRow.appendChild(bubble);
           card.appendChild(visualRow);
           card.appendChild(node("span", "agent-name", worker.name));
@@ -1081,8 +2704,13 @@
           : "No fresh workers currently working.";
         elements.workingEmpty.hidden = workingCount > 0;
         const rosterCount = rosterFragment.childElementCount;
+        if (rosterCount === 2 || rosterCount === 5) {
+          rosterFragment.appendChild(createBreakCorner());
+        }
         elements.agentGrid.replaceChildren(rosterFragment);
         elements.rosterEmpty.hidden = workers.length === 0 || rosterCount > 0;
+        scheduleBanterRotation(activeBanterKeys);
+        syncOfficeSim(workers, !feedUnavailable && currentSnapshot?.controlState === "RUNNING");
       }
 
       function stateLabel(worker, now) {
@@ -1262,10 +2890,29 @@
       function showConnectionError(message) {
         feedUnavailable = true;
         lastError = message;
+        updatedTaskWorkerIds = new Set();
         elements.banner.hidden = false;
-        elements.banner.classList.add("error");
-        elements.bannerTitle.textContent = currentSnapshot ? "Tracker unavailable · showing last good report" : "Tracker unavailable";
-        elements.bannerMessage.textContent = message;
+        const isCheckpointOnlyPause =
+          !currentSnapshot &&
+          lastStatusCode === 503 &&
+          checkpointControlState?.controlState === "PAUSED_USER";
+        if (isCheckpointOnlyPause) {
+          elements.banner.classList.remove("error");
+          elements.banner.classList.add("paused");
+          elements.bannerMark.textContent = "||";
+          elements.bannerTitle.textContent = "Automation paused · checkpoint only";
+          elements.bannerMessage.textContent =
+            "Cycle " + checkpointControlState.cycleId +
+            " is PAUSED_USER (human_checkpoint, timestamp unavailable). No generated issue or worker projection is available yet.";
+        } else {
+          elements.banner.classList.remove("paused");
+          elements.banner.classList.add("error");
+          elements.bannerMark.textContent = "!";
+          elements.bannerTitle.textContent = currentSnapshot
+            ? "Tracker unavailable · showing last good report"
+            : "Tracker unavailable";
+          elements.bannerMessage.textContent = message;
+        }
         renderControlMeta();
         renderTrackerMeta();
         renderAgentCards();
@@ -1276,12 +2923,14 @@
         requestInFlight = true;
         elements.refresh.disabled = true;
         elements.refresh.textContent = "Loading…";
+        lastStatusCode = null;
         try {
           const response = await fetch("/api/status", {
             method: "GET",
             headers: { Accept: "application/json" },
             cache: "no-store"
           });
+          lastStatusCode = response.status;
           if (!response.ok) throw new Error("The local status API returned HTTP " + response.status + ".");
           let body;
           try {
@@ -1289,12 +2938,27 @@
           } catch {
             throw new Error("The local status API did not return valid JSON.");
           }
-          currentSnapshot = validateSnapshot(body);
+          const nextSnapshot = validateSnapshot(body);
+          const nextUpdatedTasks = new Set();
+          if (currentSnapshot) {
+            const previousTasks = new Map(
+              currentSnapshot.workers.map((worker) => [worker.id, worker.currentTask])
+            );
+            for (const worker of nextSnapshot.workers) {
+              if (previousTasks.has(worker.id) && previousTasks.get(worker.id) !== worker.currentTask) {
+                nextUpdatedTasks.add(worker.id);
+              }
+            }
+          }
+          currentSnapshot = nextSnapshot;
+          updatedTaskWorkerIds = nextUpdatedTasks;
           checkpointControlState = null;
           feedUnavailable = false;
           lastError = "";
           renderSnapshot();
           elements.banner.hidden = true;
+          elements.banner.classList.remove("error", "paused");
+          elements.bannerMark.textContent = "!";
         } catch (error) {
           const message = error instanceof Error ? error.message : "An unexpected error prevented the status refresh.";
           try {
@@ -1322,6 +2986,7 @@
       });
       window.setInterval(() => {
         if (currentSnapshot) {
+          updatedTaskWorkerIds = new Set();
           renderTrackerMeta();
           renderAgentCards();
         }

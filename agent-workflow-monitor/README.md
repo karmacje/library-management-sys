@@ -60,16 +60,34 @@ reports. The worker character style follows its canonical `agent` role, not its
 unique assignment ID. If a refresh fails, the last good report remains under a
 prominent error banner and active animations stop until a valid report arrives.
 
-When no worker reports are available, the five characters are static role
+When no worker reports are available, the five characters are role
 placeholders, not worker assignments; they have no worker IDs, issue
-assignments, task claims, or active worker status. If `/api/status` is
-unavailable, the dashboard may show the separate checkpoint-only control state.
-That `human_checkpoint` state is untimestamped and contains no issue or worker
-data; it never replaces a valid generated status.
+assignments, task claims, or active worker status. They play decorative goofy
+lounge motions with steaming coffee mugs and rotating role banter explicitly
+labeled `banter · no active report`, so they never imply active work. If
+`/api/status` returns HTTP 503 because no generated projection is available yet
+and `/api/control-state` reports a valid `PAUSED_USER` checkpoint summary, the
+dashboard displays a calm “Automation paused · checkpoint only” notice instead
+of an error banner. If the control-state endpoint is also unavailable, or if a
+different error occurs, the red “Tracker unavailable” error banner remains. That
+`human_checkpoint` state is untimestamped and contains no issue or worker data;
+it never replaces a valid generated status.
 
-Fresh working workers appear in a separate “Working now” group; the remaining
-reported workers appear below. Each character has a non-clickable pixel speech
-bubble beside them showing their reported current task. Fresh workers type at a
-tiny pixel desk with a monitor and keyboard, and fresh waiting agents have
-role-specific idle motions. Stale and other inactive states stay still, and
-reduced-motion preferences disable the animations.
+The characters share a live 2D third-person pixel-art office room with
+windows, a whiteboard, hallway plants, individual cubicles that always display
+their desk setup (chair, desk, monitor, keyboard, and plant), and a
+coffee/watercooler break corner. Active working agents walk to their desks, sit,
+and type (with a frantic flame variant for repair/fix/retry/error tasks);
+idle/paused/no-report characters roam the hallway using front, back, and
+sideways walking sprites and stand by in the break corner with coffee mugs and
+staggered non-overlapping banter bubbles. Fresh working workers sit in the glowing
+“Working now · active desks” bay; the remaining roles sit in the “Roster ·
+cubicles” bay below. Each character has a non-clickable pixel speech
+bubble beside them showing their reported current task, with a subtle one-shot
+transition when newly reported task text changes; idle/paused/no-report cards
+without task text cycle through labeled decorative banter instead. Fresh
+workers type at a pixel desk with a monitor, keyboard, and desk plant (with a
+frantic flame variant for repair/fix/retry/error tasks), fresh waiting agents
+have role-specific standby motions, and idle/paused/done roles lounge with a
+steaming coffee mug. Stale and blocked states stay still, and reduced-motion
+preferences disable animations and banter rotation.

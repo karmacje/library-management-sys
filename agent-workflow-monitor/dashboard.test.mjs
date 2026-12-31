@@ -120,6 +120,10 @@ test("checkpoint-only PAUSED_USER displays five static role characters", async (
   });
 
   assert.equal(await page.locator(".agent-card").count(), 5);
+  assert.equal(await page.locator("#connection-banner").evaluate((el) => el.classList.contains("paused") && !el.classList.contains("error")), true);
+  assert.equal(await page.locator("#connection-mark").textContent(), "||");
+  assert.equal(await page.locator("#connection-title").textContent(), "Automation paused · checkpoint only");
+  assert.match(await page.locator("#connection-message").textContent(), /paused-test.*PAUSED_USER.*human_checkpoint/i);
   assert.equal(await page.locator("#control-state").textContent(), "PAUSED_USER");
   assert.equal(await page.locator("#cycle-id").textContent(), "paused-test");
   assert.equal(await page.locator("#status-source").textContent(), "human_checkpoint · timestamp unavailable");
@@ -135,13 +139,21 @@ test("checkpoint-only PAUSED_USER displays five static role characters", async (
     { name: "Releaser", role: "Serialized release" },
     { name: "Coordinator", role: "Workflow coordination" },
   ]);
-  assert.equal(await page.locator(".agent-card.is-working, .agent-card.is-waiting").count(), 0);
+  assert.equal(await page.locator(".agent-card.is-working, .agent-card.is-waiting, .agent-card .coder-scene").count(), 0);
+  assert.equal(await page.locator("#office-sim .sim-cube").count(), 5);
+  assert.equal(await page.locator("#office-sim .sim-cube-desk.is-empty").count(), 5);
+  assert.equal(await page.locator("#office-sim .sim-cube.is-occupied").count(), 0);
+  assert.equal(await page.locator("#office-sim .office-actor").count(), 5);
+  assert.equal(await page.locator(".agent-card.is-goofy").count(), 5);
+  assert.equal(await page.locator(".agent-card .idle-mug").count(), 5);
   assert.equal(await page.locator(".agent-card").evaluateAll((cards) => cards.every((card) =>
     !card.hasAttribute("data-worker-id") &&
     !card.hasAttribute("data-agent-id") &&
     !card.querySelector(".agent-assignment, .agent-detail, .agent-state.working, .agent-state.waiting") &&
     card.querySelector(".agent-state")?.textContent === "No active report" &&
-    card.querySelector(".agent-bubble")?.textContent === "No active task report.",
+    card.querySelector(".agent-bubble.is-banter .agent-bubble-meta")?.textContent === "banter · no active report" &&
+    (card.querySelector(".agent-bubble-text")?.textContent?.trim().length ?? 0) > 0 &&
+    getComputedStyle(card.querySelector(".sprite")).animationName !== "none",
   )), true);
   assert.equal(await page.locator(".agent-card button, dialog").count(), 0);
   await page.locator(".agent-card").first().click();
@@ -195,8 +207,33 @@ test("fresh RUNNING workers receive working and role-specific waiting animations
   assert.equal(await working.count(), 1);
   assert.equal(await working.evaluate((card) => card.classList.contains("is-working")), true);
   assert.equal(await working.locator(".coder-scene").count(), 1);
+  assert.equal(await working.locator(".coder-scene.is-frantic").count(), 0);
+  assert.equal(await working.locator(".coder-hands").evaluate((hands) => getComputedStyle(hands).animationName), "typing-hands");
   assert.equal(await waiting.evaluate((card) => card.classList.contains("is-waiting")), true);
   assert.equal(await waiting.locator(".sprite").evaluate((sprite) => getComputedStyle(sprite).animationName), "wait-verifier");
+});
+
+test("fresh RUNNING repair or fix tasks render the frantic flame coder scene", async (t) => {
+  const { page } = await openDashboard(t, {
+    statusResponses: [
+      statusSnapshot({
+        workers: [
+          worker({
+            id: "worker-repair",
+            agent: "agent2",
+            name: "Builder",
+            role: "Implementation",
+            status: "working",
+            currentTask: "Repair failed Playwright assertion.",
+          }),
+        ],
+      }),
+    ],
+  });
+
+  const scene = page.locator(".agent-card[data-worker-id='worker-repair'] .coder-scene.is-frantic");
+  assert.equal(await scene.count(), 1);
+  assert.equal(await scene.locator(".coder-flame").evaluate((flame) => getComputedStyle(flame).animationName), "flame-flicker");
 });
 
 test("fresh workers remain static when generated control state is PAUSED_USER", async (t) => {
@@ -273,6 +310,8 @@ test("unavailable status and control-state feeds show placeholders without inven
   });
 
   assert.equal(await page.locator(".agent-card").count(), 5);
+  assert.equal(await page.locator("#connection-banner").evaluate((el) => el.classList.contains("error") && !el.classList.contains("paused")), true);
+  assert.equal(await page.locator("#connection-title").textContent(), "Tracker unavailable");
   assert.equal(await page.locator("#control-state").textContent(), "Unavailable");
   assert.notEqual(await page.locator("#control-state").textContent(), "PAUSED_USER");
   assert.equal(await page.locator("#status-source").textContent(), "Unavailable");
@@ -291,6 +330,8 @@ test("invalid checkpoint control-state data is not displayed as authoritative", 
     }],
   });
 
+  assert.equal(await page.locator("#connection-banner").evaluate((el) => el.classList.contains("error") && !el.classList.contains("paused")), true);
+  assert.equal(await page.locator("#connection-title").textContent(), "Tracker unavailable");
   assert.equal(await page.locator("#control-state").textContent(), "Unavailable");
   assert.equal(await page.locator("#status-source").textContent(), "Unavailable");
   assert.equal(await page.locator(".agent-card").count(), 5);
@@ -336,7 +377,71 @@ test("failed refresh retains the last good report but shows checkpoint state and
   assert.match(await page.locator("#connection-message").textContent(), /Last good tracker update:/);
 });
 
-test("reduced motion disables worker animations", async (t) => {
+test("non-503 status errors stay error banners even when checkpoint is PAUSED_USER", async (t) => {
+  const { page } = await openDashboard(t, {
+    statusResponses: [{ status: 500, body: { error: "internal error" } }],
+    controlResponses: [CHECKPOINT_PAUSED],
+  });
+
+  assert.equal(await page.locator("#connection-banner").evaluate((el) => el.classList.contains("error") && !el.classList.contains("paused")), true);
+  assert.equal(await page.locator("#connection-title").textContent(), "Tracker unavailable");
+  assert.equal(await page.locator("#control-state").textContent(), "PAUSED_USER");
+  assert.equal(await page.locator(".agent-card.is-working, .agent-card.is-waiting").count(), 0);
+});
+
+test("real task-bubble text changes trigger a one-shot transition only when text differs", async (t) => {
+  const { page } = await openDashboard(t, {
+    statusResponses: [
+      statusSnapshot({
+        workers: [worker({
+          id: "worker-builder",
+          agent: "agent2",
+          name: "Builder",
+          role: "Implementation",
+          status: "working",
+          currentTask: "Initial task.",
+        })],
+      }),
+      statusSnapshot({
+        workers: [worker({
+          id: "worker-builder",
+          agent: "agent2",
+          name: "Builder",
+          role: "Implementation",
+          status: "working",
+          currentTask: "Initial task.",
+        })],
+      }),
+      statusSnapshot({
+        workers: [worker({
+          id: "worker-builder",
+          agent: "agent2",
+          name: "Builder",
+          role: "Implementation",
+          status: "working",
+          currentTask: "Updated task.",
+        })],
+      }),
+    ],
+  });
+
+  const bubble = page.locator(".agent-card[data-worker-id='worker-builder'] .agent-bubble");
+  assert.equal(await bubble.evaluate((el) => el.classList.contains("bubble-updated")), false);
+
+  const unchangedRefresh = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/status");
+  await page.locator("#refresh-button").click();
+  await unchangedRefresh;
+  assert.equal(await bubble.evaluate((el) => el.classList.contains("bubble-updated")), false);
+
+  const changedRefresh = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/status");
+  await page.locator("#refresh-button").click();
+  await changedRefresh;
+  assert.equal(await bubble.textContent(), "Updated task.");
+  assert.equal(await bubble.evaluate((el) => el.classList.contains("bubble-updated")), true);
+  assert.equal(await bubble.evaluate((el) => getComputedStyle(el).animationName), "bubble-refresh");
+});
+
+test("reduced motion disables worker and bubble animations", async (t) => {
   const { page } = await openDashboard(t, {
     reducedMotion: "reduce",
     statusResponses: [
@@ -350,10 +455,37 @@ test("reduced motion disables worker animations", async (t) => {
           currentTask: "Implement the requested change.",
         })],
       }),
+      statusSnapshot({
+        workers: [worker({
+          id: "worker-builder",
+          agent: "agent2",
+          name: "Builder",
+          role: "Implementation",
+          status: "working",
+          currentTask: "Refined task.",
+        })],
+      }),
     ],
   });
 
   const card = page.locator(".agent-card[data-worker-id='worker-builder']");
   assert.equal(await card.evaluate((element) => element.classList.contains("is-working")), true);
   assert.equal(await card.locator(".coder-hands").evaluate((hands) => getComputedStyle(hands).animationName), "none");
+
+  const changedRefresh = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/status");
+  await page.locator("#refresh-button").click();
+  await changedRefresh;
+  assert.equal(await card.locator(".agent-bubble").evaluate((el) => getComputedStyle(el).animationName), "none");
+});
+
+test("reduced motion disables goofy lounge animations on no-report placeholders", async (t) => {
+  const { page } = await openDashboard(t, {
+    reducedMotion: "reduce",
+    statusResponses: [{ status: 503, body: { error: "unavailable" } }],
+    controlResponses: [CHECKPOINT_PAUSED],
+  });
+
+  assert.equal(await page.locator(".agent-card.is-goofy").count(), 5);
+  assert.equal(await page.locator(".agent-card.is-goofy .sprite").first().evaluate((el) => getComputedStyle(el).animationName), "none");
+  assert.equal(await page.locator(".agent-card.is-goofy .idle-mug").first().evaluate((el) => getComputedStyle(el).animationName), "none");
 });

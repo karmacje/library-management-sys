@@ -212,12 +212,29 @@ test("serves the exact control-only checkpoint response", async (t) => {
 
   const response = await fetch(`${baseUrl}/api/control-state`);
   assert.equal(response.status, 200);
+  assert.match(response.headers.get("cache-control"), /no-store/);
   assert.deepEqual(await response.json(), {
     schemaVersion: 1,
     cycleId: "monitor-server-test",
     controlState: "PAUSED_USER",
     source: "human_checkpoint",
   });
+
+  const pathQuery = await fetch(
+    `${baseUrl}/api/control-state?path=${encodeURIComponent(fixture.checkpointPath)}`,
+  );
+  assert.equal(pathQuery.status, 200);
+  assert.equal((await pathQuery.json()).cycleId, "monitor-server-test");
+
+  const bodyRequest = await fetch(`${baseUrl}/api/control-state`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ repositoryRoot: fixture.root }),
+  });
+  assert.equal(bodyRequest.status, 400);
+
+  const nestedPath = await fetch(`${baseUrl}/api/control-state/${encodeURIComponent(fixture.root)}`);
+  assert.equal(nestedPath.status, 404);
 });
 
 test("returns a safe 503 when the control checkpoint is absent or invalid", async (t) => {
