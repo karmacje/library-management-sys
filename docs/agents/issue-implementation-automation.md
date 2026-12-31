@@ -185,6 +185,13 @@ projection, and handoffs explicitly referenced by that projection. They never
 fall back to `data/status.json`, example snapshots, historical Markdown reports,
 or inferred/default success.
 
+Separately, the monitor tracker also exposes a control-only human checkpoint
+reader for `docs/agents/issue-automation-progress.md`. It reads only the first
+nonblank summary block after the `# Issue automation checkpoint` heading and
+returns the cycle ID and control state; it does not expose or infer a timestamp.
+Historical Markdown text and generated issue/worker projections are not part of
+this read, so it cannot establish activity or freshness.
+
 Keep exactly one machine-readable checkpoint block in
 `docs/agents/issue-automation-progress.md`, separate from the surrounding
 human-readable checkpoint:

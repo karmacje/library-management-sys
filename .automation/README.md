@@ -25,6 +25,12 @@ the single marked durable checkpoint block in
 `docs/agents/issue-automation-progress.md`; it does not infer activity or
 advance gates. A mismatched or missing handoff is displayed as unverified.
 
+The monitor has a separate control-only read of the human checkpoint in
+`docs/agents/issue-automation-progress.md`: it validates the first summary block
+after `# Issue automation checkpoint` and reports only the cycle ID and control
+state. It does not read generated issue/worker projections or historical
+Markdown, has no timestamp, and cannot establish activity or freshness.
+
 Within that directory, each stage writes exactly one JSON handoff at:
 
 ```text

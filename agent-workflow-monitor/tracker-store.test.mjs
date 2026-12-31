@@ -6,6 +6,7 @@ import test from "node:test";
 import {
   getWorkerFreshness,
   parseCheckpointText,
+  readCheckpointControlState,
   readWorkflowStatus,
 } from "./tracker-store.mjs";
 
@@ -34,6 +35,28 @@ function checkpointText(value = checkpoint()) {
     CHECKPOINT_END,
     "",
   ].join("\n");
+}
+
+function humanCheckpointText(controlState = "PAUSED_USER") {
+  return [
+    "# Issue automation checkpoint",
+    "",
+    "- Cycle: `monitor-test`. Repository: `karmacje/library-management-sys`.",
+    `- Control state: \`${controlState}\` pending the next authorized action.`,
+    "",
+    "## Historical notes",
+    "- Control state: `RUNNING`",
+    "",
+  ].join("\n");
+}
+
+async function createHumanCheckpointFixture(t, text = humanCheckpointText()) {
+  const root = await mkdtemp(path.join(tmpdir(), "workflow-control-"));
+  t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 }));
+  const checkpointPath = path.join(root, "docs", "agents", "issue-automation-progress.md");
+  await mkdir(path.dirname(checkpointPath), { recursive: true });
+  await writeFile(checkpointPath, text, "utf8");
+  return root;
 }
 
 function handoff(overrides = {}) {
@@ -122,6 +145,65 @@ async function createTrackerFixture(t, { checkpoint: checkpointValue, status: st
     handoffPath,
   };
 }
+
+test("reads the current human checkpoint state without using history", async (t) => {
+  const root = await createHumanCheckpointFixture(t);
+  assert.deepEqual(await readCheckpointControlState(root), {
+    schemaVersion: 1,
+    cycleId: "monitor-test",
+    controlState: "PAUSED_USER",
+    source: "human_checkpoint",
+  });
+});
+
+test("rejects absent human checkpoint cycle or state lines", async (t) => {
+  await t.test("absent cycle", async (subtest) => {
+    const root = await createHumanCheckpointFixture(
+      subtest,
+      humanCheckpointText().replace("- Cycle: `monitor-test`. Repository: `karmacje/library-management-sys`.\n", ""),
+    );
+    await assert.rejects(readCheckpointControlState(root), /one cycle and control state/i);
+  });
+
+  await t.test("absent state", async (subtest) => {
+    const root = await createHumanCheckpointFixture(
+      subtest,
+      humanCheckpointText().replace("- Control state: `PAUSED_USER` pending the next authorized action.\n", ""),
+    );
+    await assert.rejects(readCheckpointControlState(root), /one cycle and control state/i);
+  });
+});
+
+test("rejects duplicate human checkpoint cycle or state lines", async (t) => {
+  await t.test("duplicate cycle", async (subtest) => {
+    const text = humanCheckpointText().replace(
+      "- Cycle: `monitor-test`. Repository: `karmacje/library-management-sys`.\n",
+      "- Cycle: `monitor-test`. Repository: `karmacje/library-management-sys`.\n- Cycle: `monitor-test`.\n",
+    );
+    const root = await createHumanCheckpointFixture(subtest, text);
+    await assert.rejects(readCheckpointControlState(root), /one cycle and control state/i);
+  });
+
+  await t.test("duplicate state", async (subtest) => {
+    const text = humanCheckpointText().replace(
+      "- Control state: `PAUSED_USER` pending the next authorized action.\n",
+      "- Control state: `PAUSED_USER` pending the next authorized action.\n- Control state: `RUNNING`\n",
+    );
+    const root = await createHumanCheckpointFixture(subtest, text);
+    await assert.rejects(readCheckpointControlState(root), /one cycle and control state/i);
+  });
+});
+
+test("rejects unsupported human checkpoint states", async (t) => {
+  const root = await createHumanCheckpointFixture(t, humanCheckpointText("UNKNOWN"));
+  await assert.rejects(readCheckpointControlState(root), /control_state is invalid/i);
+});
+
+test("rejects unsafe human checkpoint cycle IDs", async (t) => {
+  const text = humanCheckpointText().replace("monitor-test", "../outside");
+  const root = await createHumanCheckpointFixture(t, text);
+  await assert.rejects(readCheckpointControlState(root), /cycle_id is invalid/i);
+});
 
 test("reads a unique checkpoint block and matching monitor projection", async (t) => {
   const fixture = await createTrackerFixture(t);

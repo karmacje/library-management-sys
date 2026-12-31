@@ -405,6 +405,56 @@ function stageApiShape(stage, handoffStatus) {
   };
 }
 
+export async function readCheckpointControlState(repositoryRoot) {
+  let root;
+  try {
+    root = await realpath(repositoryRoot);
+  } catch {
+    throw new TypeError("Repository root is unavailable.");
+  }
+
+  const checkpointDirectory = path.join(root, "docs", "agents");
+  const checkpointDirectoryReal = await realDirectory(
+    checkpointDirectory,
+    "Checkpoint directory is unavailable.",
+  );
+  if (!samePath(checkpointDirectoryReal, checkpointDirectory)) {
+    throw new TypeError("Checkpoint directory is outside its approved location.");
+  }
+  const checkpointPath = await checkedRealPath(
+    path.join(checkpointDirectory, "issue-automation-progress.md"),
+    checkpointDirectoryReal,
+  );
+  let text;
+  try {
+    text = await readFile(checkpointPath, "utf8");
+  } catch {
+    throw new TypeError("Checkpoint file is unavailable.");
+  }
+
+  const source = text.startsWith("\uFEFF") ? text.slice(1) : text;
+  const lines = source.split(/\r?\n/);
+  const headingIndex = lines.findIndex((line) => line.trim() !== "");
+  if (headingIndex < 0 || lines[headingIndex] !== "# Issue automation checkpoint") {
+    throw new TypeError("Checkpoint summary heading is invalid.");
+  }
+  let index = headingIndex + 1;
+  while (index < lines.length && lines[index].trim() === "") index += 1;
+  const summary = [];
+  while (index < lines.length && lines[index].trim() !== "") summary.push(lines[index++]);
+  const cycleLines = summary.filter((line) => line.startsWith("- Cycle: "));
+  const stateLines = summary.filter((line) => line.startsWith("- Control state: "));
+  if (cycleLines.length !== 1 || stateLines.length !== 1) {
+    throw new TypeError("Checkpoint summary must contain one cycle and control state.");
+  }
+  const cycleMatch = /^- Cycle: `([^`]+)`(?:[. ].*)?$/.exec(cycleLines[0]);
+  const stateMatch = /^- Control state: `([A-Z_]+)`(?:\s|$)/.exec(stateLines[0]);
+  if (!cycleMatch || !stateMatch) throw new TypeError("Checkpoint summary is invalid.");
+  const cycleId = requireCycleId(cycleMatch[1]);
+  const controlState = requireEnum(stateMatch[1], CONTROL_STATES, "control_state");
+  return { schemaVersion: 1, cycleId, controlState, source: "human_checkpoint" };
+}
+
 export async function readWorkflowStatus(repositoryRoot, { nowMs = Date.now() } = {}) {
   if (!Number.isFinite(nowMs)) {
     throw new TypeError("nowMs must be a finite timestamp.");
