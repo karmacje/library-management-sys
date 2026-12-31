@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
-import { readWorkflowStatus } from "./tracker-store.mjs";
+import { readCheckpointControlState, readWorkflowStatus } from "./tracker-store.mjs";
 
 const DIRECTORY = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_REPOSITORY_ROOT = resolve(DIRECTORY, "..");
@@ -132,7 +132,12 @@ export function createStatusServer({
       }
 
       const requestPath = new URL(req.url ?? "/", `http://${req.headers.host}`).pathname;
-      if (requestPath !== "/" && requestPath !== "/index.html" && requestPath !== "/api/status") {
+      if (
+        requestPath !== "/" &&
+        requestPath !== "/index.html" &&
+        requestPath !== "/api/status" &&
+        requestPath !== "/api/control-state"
+      ) {
         sendJson(res, 404, { error: "Not found." });
         return;
       }
@@ -150,6 +155,18 @@ export function createStatusServer({
           const message = error instanceof TypeError
             ? error.message
             : "Workflow tracker data is unavailable or invalid.";
+          sendJson(res, 503, { error: message });
+        }
+        return;
+      }
+
+      if (requestPath === "/api/control-state") {
+        try {
+          sendJson(res, 200, await readCheckpointControlState(repositoryRoot));
+        } catch (error) {
+          const message = error instanceof TypeError
+            ? error.message
+            : "Checkpoint control state is unavailable.";
           sendJson(res, 503, { error: message });
         }
         return;

@@ -45,6 +45,13 @@ work, validate release authorization, or advance automation gates. Keep secrets
 out of the checkpoint, projection, and handoffs; generated `.automation/runs/`
 files remain ignored and uncommitted.
 
+`GET /api/control-state` is a read-only control-only view of the current human
+checkpoint summary. It reports only `schemaVersion`, `cycleId`, `controlState`,
+and `source: "human_checkpoint"`; it is untimestamped and never supplies issue
+or worker data. If the current summary is absent or invalid, the route returns
+HTTP 503. It uses the same loopback, Host/Origin, GET-only, and no-cache
+security policy as `/api/status`.
+
 ## Dashboard
 
 Each reported issue has its own goal, acceptance checklist, and stage/gate
