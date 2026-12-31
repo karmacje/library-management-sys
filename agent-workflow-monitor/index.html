@@ -731,7 +731,7 @@
         <span>Branch: <strong id="branch">—</strong></span>
         <span>Next action: <strong id="next-action">—</strong></span>
         <span>Last tracker update: <strong id="updated-at">No tracker report received</strong></span>
-        <span>Source: <strong>GET /api/status</strong></span>
+        <span>Source: <strong id="status-source">GET /api/status</strong></span>
         <span>Polling: <strong>every 5 minutes</strong></span>
       </div>
 
@@ -752,7 +752,7 @@
             <div class="section-kicker">Reported workers · five character roles</div>
             <h2 id="agents-heading">Agent party</h2>
           </div>
-          <span class="agent-hint">Only explicitly reported workers appear here.</span>
+          <span class="agent-hint">Reported workers and static no-report characters.</span>
         </div>
         <section class="agent-group" aria-labelledby="working-heading">
           <h3 class="agent-group-heading" id="working-heading">Working now</h3>
@@ -779,11 +779,11 @@
 
       const HEARTBEAT_LIMIT = 10 * 60 * 1000;
       const roles = [
-        { id: "agent1", name: "Scout", accent: "#92d7af", sprite: ["..GGG..", ".GGGGG.", ".GSKSG.", "..SSS..", ".BBSSB.", ".BBSSB.", "..BBB..", "..B.B.."] },
-        { id: "agent2", name: "Builder", accent: "#ed9d5a", sprite: ["..OOO..", ".OOOOO.", ".OSKSO.", "..SSS..", ".TTOTT.", ".TTTTT.", "..T.T..", ".T...T."] },
-        { id: "agent3", name: "Verifier", accent: "#bda0e3", sprite: ["..PPP..", ".PPPPP.", ".PSKSP.", "..SSS..", ".VVSVV.", ".VVSVV.", "..V.V..", "..V.V.."] },
-        { id: "agent4", name: "Releaser", accent: "#e78372", sprite: ["..RRR..", ".RRRRR.", ".RSKSR.", "..SSS..", ".CCSCC.", ".CCSCC.", "..C.C..", ".C...C."] },
-        { id: "agent5", name: "Coordinator", accent: "#8ec8ed", sprite: ["..WWW..", ".WWWWW.", ".WSKSW.", "..SSS..", ".CWSWC.", ".CCSCC.", "..C.C..", "..C.C.."] }
+        { id: "agent1", name: "Scout", roleLabel: "Discovery and eligibility", accent: "#92d7af", sprite: ["..GGG..", ".GGGGG.", ".GSKSG.", "..SSS..", ".BBSSB.", ".BBSSB.", "..BBB..", "..B.B.."] },
+        { id: "agent2", name: "Builder", roleLabel: "Implementation", accent: "#ed9d5a", sprite: ["..OOO..", ".OOOOO.", ".OSKSO.", "..SSS..", ".TTOTT.", ".TTTTT.", "..T.T..", ".T...T."] },
+        { id: "agent3", name: "Verifier", roleLabel: "Independent verification", accent: "#bda0e3", sprite: ["..PPP..", ".PPPPP.", ".PSKSP.", "..SSS..", ".VVSVV.", ".VVSVV.", "..V.V..", "..V.V.."] },
+        { id: "agent4", name: "Releaser", roleLabel: "Serialized release", accent: "#e78372", sprite: ["..RRR..", ".RRRRR.", ".RSKSR.", "..SSS..", ".CCSCC.", ".CCSCC.", "..C.C..", ".C...C."] },
+        { id: "agent5", name: "Coordinator", roleLabel: "Workflow coordination", accent: "#8ec8ed", sprite: ["..WWW..", ".WWWWW.", ".WSKSW.", "..SSS..", ".CWSWC.", ".CCSCC.", "..C.C..", "..C.C.."] }
       ];
       const statusLabels = {
         idle: "Idle",
@@ -802,6 +802,7 @@
         issuesSummary: document.getElementById("issues-summary"),
         cycleId: document.getElementById("cycle-id"),
         controlState: document.getElementById("control-state"),
+        statusSource: document.getElementById("status-source"),
         repository: document.getElementById("repository"),
         branch: document.getElementById("branch"),
         nextAction: document.getElementById("next-action"),
@@ -812,6 +813,7 @@
         rosterEmpty: document.getElementById("roster-empty"),
       };
       let currentSnapshot = null;
+      let checkpointControlState = null;
       let feedUnavailable = false;
       let lastError = "";
       let requestInFlight = false;
@@ -893,6 +895,19 @@
         return data;
       }
 
+      function validateControlState(data) {
+        const expectedKeys = ["schemaVersion", "cycleId", "controlState", "source"];
+        if (!data || typeof data !== "object" || Array.isArray(data) ||
+            Object.keys(data).length !== expectedKeys.length ||
+            expectedKeys.some((key) => !Object.prototype.hasOwnProperty.call(data, key)) ||
+            data.schemaVersion !== 1 || !validText(data.cycleId) ||
+            !isOneOf(data.controlState, ["RUNNING", "PAUSED_USER", "PAUSED_CREDITS", "BLOCKED_MANUAL", "COMPLETE"]) ||
+            data.source !== "human_checkpoint") {
+          throw new Error("The control-state response does not match schema version 1.");
+        }
+        return data;
+      }
+
       function ageText(value, now) {
         if (!validDate(value)) return "Update time unavailable";
         const elapsed = now - Date.parse(value);
@@ -948,10 +963,47 @@
         return scene;
       }
 
+      function renderStaticRoleCards() {
+        const fragment = document.createDocumentFragment();
+        for (const person of roles) {
+          const card = node("article", "agent-card static-role");
+          card.style.setProperty("--agent-accent", person.accent);
+          card.setAttribute("aria-label", person.name + ", " + person.roleLabel + ", no active report.");
+
+          const topLine = node("span", "agent-topline");
+          topLine.append(node("span", "", "ROLE CHARACTER"), node("span", "", "NO REPORT"));
+          card.appendChild(topLine);
+
+          const visualRow = node("span", "agent-visual-row");
+          const avatar = node("span", "agent-avatar");
+          avatar.appendChild(drawSprite(person));
+          visualRow.append(avatar);
+          const bubble = node("span", "agent-bubble");
+          bubble.setAttribute("aria-label", "No active task report.");
+          bubble.appendChild(node("span", "agent-bubble-text", "No active task report."));
+          visualRow.appendChild(bubble);
+          card.appendChild(visualRow);
+          card.appendChild(node("span", "agent-name", person.name));
+          card.appendChild(node("span", "agent-role", person.roleLabel));
+          card.appendChild(node("span", "agent-state missing", "No active report"));
+          fragment.appendChild(card);
+        }
+        elements.workingGrid.replaceChildren();
+        elements.workingEmpty.textContent = "No workers are currently reported by the tracker.";
+        elements.workingEmpty.hidden = false;
+        elements.agentGrid.replaceChildren(fragment);
+        elements.rosterEmpty.hidden = true;
+      }
+
       function renderAgentCards() {
+        const workers = currentSnapshot ? currentSnapshot.workers : [];
+        if (workers.length === 0) {
+          renderStaticRoleCards();
+          return;
+        }
+
         const workingFragment = document.createDocumentFragment();
         const rosterFragment = document.createDocumentFragment();
-        const workers = currentSnapshot ? currentSnapshot.workers : [];
         const now = Date.now();
         let workingCount = 0;
 
@@ -962,9 +1014,11 @@
           card.setAttribute("aria-label", worker.name + ", " + worker.id + ", " + worker.role + ", " + stateLabel(worker, now) + ".");
           card.dataset.workerId = worker.id;
           card.dataset.agentId = worker.agent;
-          const isFresh = !feedUnavailable && !workerIsStale(worker, now);
-          const isWorking = isFresh && worker.status === "working";
-          const isWaiting = isFresh && worker.status === "waiting";
+          const canAnimate = !feedUnavailable &&
+            currentSnapshot?.controlState === "RUNNING" &&
+            !workerIsStale(worker, now);
+          const isWorking = canAnimate && worker.status === "working";
+          const isWaiting = canAnimate && worker.status === "waiting";
           if (isWorking) card.classList.add("is-working");
           if (isWaiting) card.classList.add("is-waiting");
 
@@ -1168,8 +1222,7 @@
 
       function renderSnapshot() {
         const snapshot = currentSnapshot;
-        elements.cycleId.textContent = snapshot.cycleId;
-        elements.controlState.textContent = snapshot.controlState.replaceAll("_", " ");
+        renderControlMeta();
         elements.repository.textContent = snapshot.repository;
         elements.branch.textContent = snapshot.branch;
         elements.nextAction.textContent = snapshot.nextAction;
@@ -1186,6 +1239,26 @@
         renderAgentCards();
       }
 
+      function renderControlMeta() {
+        if (checkpointControlState) {
+          elements.cycleId.textContent = checkpointControlState.cycleId;
+          elements.controlState.textContent = checkpointControlState.controlState;
+          elements.statusSource.textContent = "human_checkpoint · timestamp unavailable";
+          return;
+        }
+        if (currentSnapshot) {
+          elements.cycleId.textContent = currentSnapshot.cycleId;
+          elements.controlState.textContent = currentSnapshot.controlState;
+          elements.statusSource.textContent = feedUnavailable
+            ? "GET /api/status · last good report"
+            : "GET /api/status";
+          return;
+        }
+        elements.cycleId.textContent = "—";
+        elements.controlState.textContent = "Unavailable";
+        elements.statusSource.textContent = "Unavailable";
+      }
+
       function showConnectionError(message) {
         feedUnavailable = true;
         lastError = message;
@@ -1193,6 +1266,7 @@
         elements.banner.classList.add("error");
         elements.bannerTitle.textContent = currentSnapshot ? "Tracker unavailable · showing last good report" : "Tracker unavailable";
         elements.bannerMessage.textContent = message;
+        renderControlMeta();
         renderTrackerMeta();
         renderAgentCards();
       }
@@ -1216,12 +1290,24 @@
             throw new Error("The local status API did not return valid JSON.");
           }
           currentSnapshot = validateSnapshot(body);
+          checkpointControlState = null;
           feedUnavailable = false;
           lastError = "";
           renderSnapshot();
           elements.banner.hidden = true;
         } catch (error) {
           const message = error instanceof Error ? error.message : "An unexpected error prevented the status refresh.";
+          try {
+            const controlResponse = await fetch("/api/control-state", {
+              method: "GET",
+              headers: { Accept: "application/json" },
+              cache: "no-store"
+            });
+            if (!controlResponse.ok) throw new Error("The checkpoint control-state API returned HTTP " + controlResponse.status + ".");
+            checkpointControlState = validateControlState(await controlResponse.json());
+          } catch {
+            checkpointControlState = null;
+          }
           showConnectionError(message);
         } finally {
           requestInFlight = false;

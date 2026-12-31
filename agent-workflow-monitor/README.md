@@ -55,11 +55,17 @@ security policy as `/api/status`.
 ## Dashboard
 
 Each reported issue has its own goal, acceptance checklist, and stage/gate
-panel. Only explicitly reported workers are shown, with their issue association
-when present; an empty tracker has explicit no-issues and no-workers states.
-The worker character style follows its canonical `agent` role, not its unique
-assignment ID. If a refresh fails, the last good report remains under a
+panel. Worker data and issue associations come only from explicit worker
+reports. The worker character style follows its canonical `agent` role, not its
+unique assignment ID. If a refresh fails, the last good report remains under a
 prominent error banner and active animations stop until a valid report arrives.
+
+When no worker reports are available, the five characters are static role
+placeholders, not worker assignments; they have no worker IDs, issue
+assignments, task claims, or active worker status. If `/api/status` is
+unavailable, the dashboard may show the separate checkpoint-only control state.
+That `human_checkpoint` state is untimestamped and contains no issue or worker
+data; it never replaces a valid generated status.
 
 Fresh working workers appear in a separate “Working now” group; the remaining
 reported workers appear below. Each character has a non-clickable pixel speech
