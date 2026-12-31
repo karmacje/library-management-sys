@@ -1,95 +1,270 @@
-# Sequential issue implementation automation
+# Event-driven issue implementation automation
 
 ## Invocation
 
-Read this file and resume the approved MVP issues in `karmacje/library-management-sys`. Agent5 coordinates Agent1 through Agent4 strictly in sequence. This Markdown is an agent runbook; it does not install a scheduler or run by itself.
+Start the upgraded autonomous run with this exact one-line invocation:
 
-The owner authorizes implementation, Playwright verification, issue evidence comments and closure, commits, and pushes to the verified `prototype` branch. Do not merge or deploy. This instruction supersedes the older review-before-commit example in `docs/matt-workflow-guide.md` for this workflow.
+```text
+Run the upgraded autonomous issue implementation runbook from docs/agents/issue-implementation-automation.md for karmacje/library-management-sys on prototype using spec #1 and the approved docs.
+```
 
-## Requirements
+This Markdown is an agent runbook, not a scheduler or executable. The owner authorizes implementation, Playwright verification, issue evidence comments and closure, commits, and pushes to verified `prototype` only. Do not merge or deploy.
 
-- Read `AGENTS.md`, `docs/agents/issue-tracker.md`, `GLOSSARY.md`, relevant ADRs, spec #1 including comments, the selected issue including comments, and the approved docs (`docs/remaining-mvp-spec.md`, `docs/mvp-scope.md`, `docs/design-decisions.md`, and relevant ticket details).
-- Treat live GitHub state and the checkout as authoritative. `docs/tickets-index.md` maps planning IDs to actual issue numbers; its introductory progress text may be stale. Spec #1 is the parent, not ticket T01.
-- Start only one issue at a time, with all blocking issues completed. Resume unfinished work before selecting a new issue in approved ticket order.
-- Keep unrelated local changes intact. Never reset, discard, or include unrelated changes in a commit. Never force-push.
-- Do not publish secrets, activate paid services, or invent missing external verification. Record missing credentials, samples, access, or acceptance evidence as blockers.
+## Configuration
 
-## Agent5: coordinator
+Use these top-level defaults unless the owner explicitly overrides them before a cycle:
 
-Spawn or reactivate only the agent whose preceding gate has passed. Await each agent's explicit final handoff before releasing its successor. An acknowledgment, elapsed time, process start, or partial update is not a passed gate. With four concurrent slots, release finished workers or reuse them; all four workers need not run simultaneously.
+```text
+MAX_PARALLEL_ISSUES=3
+MAX_SUBAGENTS_PER_ISSUE=2
+MAX_TOTAL_SLOTS=6
+MAX_REPAIR_ROUNDS=3
+MAX_ISSUES_PER_RUN=10
+BASE_PORT=3100
+BROWSER_MODE=hybrid-autonomous
+AGENT1_MODEL_SLOTS=1
+AGENT2_MODEL_SLOTS=2
+AGENT3_MODEL_SLOTS=2
+AGENT4_MODEL_SLOTS=1
+AGENT5_MODEL_SLOTS=1
+QUOTA_SAFETY_MAX_ACTIVE_ISSUES=2
+QUOTA_SAFETY_MAX_SUBAGENTS_PER_ISSUE=1
+QUOTA_SAFETY_MAX_TOTAL_SLOTS=4
+```
 
-Each handoff records cycle ID, repository, branch, issue, baseline HEAD, result (`PASS`, `FAIL`, or `BLOCKED`), evidence, changed paths, and next permitted action. Reject stale handoffs from a different issue, branch, or cycle. Persist the latest checkpoint in `docs/agents/issue-automation-progress.md` without secrets.
+`MAX_TOTAL_SLOTS` is the hard global total; never exceed it. `MAX_SUBAGENTS_PER_ISSUE` counts child workers, excluding Agent5 and the issue's primary agent. The role model-slot values are per-role model limits, not reserved concurrent slots and not a partition of `MAX_TOTAL_SLOTS`; their sum may exceed the global hard cap. Agent5 allocates the live set from both the role limits and `MAX_TOTAL_SLOTS`, and may leave slots unused even when a role has remaining model capacity. Set `MAX_PARALLEL_ISSUES` by live eligible DAG nodes, not issue count. A cycle may process at most `MAX_ISSUES_PER_RUN` issues.
 
-## Failure resolution and escalation
+When quota usage is unavailable, the cycle logs `quota_status=UNAVAILABLE`, sends a quota-unavailable notification once, and continues under `QUOTA_SAFETY_MAX_ACTIVE_ISSUES`, `QUOTA_SAFETY_MAX_SUBAGENTS_PER_ISSUE`, and `QUOTA_SAFETY_MAX_TOTAL_SLOTS`; these safety caps must not exceed their corresponding normal limits. If usage later becomes available, Agent5 may resume normal limits only after recording a fresh check and confirming `usedPercent < 90`.
 
-1. When Agent3 returns a final `FAIL`, Agent5 hands all verification findings back to Agent2: failed acceptance criteria, reproduction steps, expected/actual behavior, commands and artifacts, tested baseline/diff, and unresolved evidence gaps. Agent4 remains waiting.
-2. Agent2 addresses those findings and sends a new final implementation handoff. Only after Agent2's new `PASS` does Agent5 release Agent3 for fresh verification. Repeat this repair/verification cycle until Agent3 returns `PASS`; a previous pass for a different diff is invalid.
-3. Any agent that is stuck must stop its current attempt and hand off to Agent5 why it is stuck, approaches tried, evidence, outstanding work, and recommended next action. Repeated attempts that reproduce the same failure without new evidence or a changed hypothesis constitute a loop; do not repeat indefinitely.
-4. For an engineering problem that Agent2 cannot resolve and that requires no manual intervention, Agent5 may spawn Agent2.1 to help Agent2. Give it a bounded investigation and explicit file ownership to prevent conflicting edits. Agent2 owns integration, evaluates the help, and decides whether its new implementation handoff is `PASS`. Agent2.1 cannot bypass Agent2 or release Agent3/Agent4.
-5. Missing sensitive keys, environment configuration requiring owner input, security decisions, unavailable access, or another manual dependency requires `BLOCKED`: Agent5 pauses the project automation and gives the owner a precise manual-resolution handoff. Name required variable names and where to configure them; never request secret values in chat, print them, or commit them. Resume only after the owner signals readiness and the affected checks are revalidated.
+The `BROWSER_MODE` values are:
 
-## Stop, resume, quota, and deadline controls
+- `hybrid-autonomous` (default): run automated checks normally; use a visible VS Code browser tab for owner-observable acceptance journeys; allow bounded shell/headless automation only for checks that do not claim to prove a visible interaction.
+- `visible-vscode`: require a visible VS Code browser tab and Agent3-owned findings; shell/browser automation may collect supporting evidence only.
+- `strict-visible`: require the visible tab, observed interactions, and supported native pointer/cursor evidence when physical pointer movement is material; never substitute locator-only or headless evidence.
 
-- Agent5 honors a user `stop` or `pause` immediately: interrupt active workers, stop only identified automation-owned child processes, preserve changes, and checkpoint the incomplete stage. No new implementation, test, commit, push, comment, or closure may start after stopping. If an external operation already completed, record its actual outcome instead of assuming rollback.
-- A user `go`, `resume`, or equivalent signal resumes promptly from the durable checkpoint after checking branch, worktree, live issue state, active processes, deadline, and quota. Do not restart completed work or skip an incomplete gate. An interrupted stage has no implied `PASS`.
-- Before releasing a stage, before every commit/push/closure, and at least once per minute while workers run, Agent5 checks the user's five-hour quota using the host's usage-limits tool. For the 300-minute window, remaining percentage is `100 - usedPercent`; stop at **10% remaining or less** (`usedPercent >= 90`). This threshold refers to remaining quota, not 10% consumed. Treat unavailable quota data as unknown: pause and report that the mandatory guard cannot be checked. Do not inspect credential files to obtain usage information.
-- Every worker receives the active deadline and stop conditions and checks them between bounded operations. Break long work into interruptible operations; Agent5 must remain able to receive stop signals. Polling or a progress message never overrides a stop.
-- The current owner-requested hard stop is **2026-12-23 at 12:00 noon Asia/Manila (UTC+08:00)**, superseding the previous 15:40 cutoff. Stop at that time even if an issue is unfinished. A quota stop or user stop takes precedence if reached earlier. On later resume after this deadline, require the owner to provide a new time window or explicitly lift the expired deadline.
-- Persist control state (`RUNNING`, `PAUSED_USER`, `PAUSED_DEADLINE`, `PAUSED_QUOTA`, or `BLOCKED_MANUAL`), the reason, last verified stage/diff, pending findings, next action, and manual requirements in the checkpoint. A reminder alone does not enforce stopping: Agent5 must interrupt workers and record the pause when the condition is reached.
+## Architecture
 
-### 1. Agent1: verify checkout and progress
+Agent5 is the only scheduler and state authority. It maintains a cycle ID and a live DAG of eligible issues. Agent1 supplies issue metadata and repository readiness; Agent2 owns implementation; Agent3 owns independent verification; Agent4 owns serialized release; Agent5 owns routing, gates, control state, and checkpoints.
 
-1. Verify repository identity, `git status --short`, current branch, HEAD, upstream, remote refs, recent commits, and live issue state. Use `gh` from this repository.
-2. If on `main`, stop the cycle without implementation. If on another branch besides `prototype`, report the mismatch; do not silently switch branches or implement there.
-3. On `prototype`, reconcile existing work and issue history, read spec #1, select the next unfinished issue with no open blockers, and record its actual issue number and baseline.
-4. Send Agent5 a `PASS` handoff only when checkout and issue eligibility are established. Otherwise report the precise blocker. Do not implement, commit, push, or close issues.
+Run all work on `prototype`. If `main` is current, stop; on any other branch, report the mismatch and do not switch or implement. Preserve unrelated local changes and never reset, discard, or include them.
 
-### 2. Agent2: implement after Agent1 PASS
+Schedule eligible issues only after live blocker/dependency checks. A DAG edge means the predecessor must pass before the successor starts. Use issue dependency data, not stale planning order. Resolve file-footprint conflicts conservatively: issues that may edit the same source/test/config surface cannot run concurrently. Shared resources, including the prototype database, server ports, fixtures, credentials, and external integration state, require a resource lock.
 
-Invoke the requested implementation instruction, replacing the placeholder with the selected actual issue number:
+### Event-driven pipeline
+
+The cycle is event-driven, not a fixed issue-by-issue sequence:
+
+1. Agent5 discovers live issues and computes the ready set.
+2. Agent5 starts soft work only for ready issues within slot and conflict limits.
+3. Each stage emits a machine-validated handoff; only the declared successor may consume it.
+4. Agent5 releases the next stage or issue as soon as a hard gate passes.
+5. Agent5 records the result, retires slots, and immediately schedules newly ready DAG nodes.
+
+### Soft starts and hard gates
+
+Soft starts are non-authoritative preparation only: read repository/issue context, verify checkout/worktree identity, inspect diff/file footprints, allocate ports/profiles, prepare dependencies, and run read-only discovery. A soft start never permits implementation, commit, push, comment, closure, or release.
+
+A hard gate requires:
+
+- the exact expected stage handoff;
+- machine validation against the stage schema;
+- an explicit `PASS`;
+- matching cycle, repository, branch, issue, worktree, predecessor, and tested baseline/diff;
+- fresh evidence within the gate;
+- no unresolved hard blocker.
+
+An acknowledgment, elapsed time, process start, partial update, or prior pass for another diff is not a hard gate.
+
+## Isolation
+
+Create one Git worktree per active issue, for example `.worktrees/issue-<n>`; never run issue implementation in the primary checkout. The primary checkout remains untouched for unrelated work. Worktrees must have:
+
+- issue-specific branch name derived from verified `prototype`;
+- isolated `node_modules`/dependency state or a repository-supported shared cache with no mutation of active issue files;
+- per-worktree dev server, port, browser profile, auth/fixture state, test database state, screenshots/traces, logs, and cleanup ownership;
+- an issue-specific artifact directory under `.automation/runs/<cycle-id>/issue-<n>/`.
+
+Assign a deterministic port from `BASE_PORT + issue ordinal`, with collision detection and release. Never choose an in-use port. Keep server/browser/test state attached to the issue and worktree, and close only automation-owned processes and sessions. Do not control or close unrelated tabs/windows.
+
+Shared-resource operations are serialized. One release lock, named `prototype`, is held by Agent4 for the complete commit/push/evidence-comment/closure transaction. No other issue may commit or push while that lock is held. A failed or interrupted release retains the lock through recovery; resume missing steps without creating a duplicate implementation commit.
+
+## Machine-validated handoffs
+
+Every stage writes exactly:
+
+```text
+.automation/runs/<cycle-id>/issue-<n>/<stage>.json
+```
+
+Stages are `discover`, `plan`, `implement`, `verify`, `repair`, and `release`. `cycle-id` and `issue-<n>` are immutable for the artifact.
+
+The following transition table is the authoritative, machine-verifiable stage graph. The canonical predecessor
+representation is the full repository-relative path, for example
+`.automation/runs/<cycle-id>/issue-<n>/plan.json`. Placeholder paths in the table expand to that full path. Never use
+a basename such as `plan.json` or a stage name as the predecessor value. A transition may run only when the emitted stage
+artifact has the required predecessor path and the predecessor has the required result.
+
+| Transition | Emitted stage/artifact | Emitted result | Agent | Required predecessor stage/path | Required predecessor result | Trigger / next gate |
+| --- | --- | --- | --- | --- | --- | --- |
+| Bootstrap | `discover` / `discover.json` | `PASS` | Agent1 | JSON `null` (no predecessor) | n/a | Fresh issue discovery |
+| Discovery to plan | `plan` / `plan.json` | `PASS` | Agent5 | `discover` / `.automation/runs/<cycle-id>/issue-<n>/discover.json` | `PASS` | Plan DAG, conflicts, resources, worktree, and release |
+| Plan to implementation | `implement` / `implement.json` | `PASS` | Agent2 | `plan` / `.automation/runs/<cycle-id>/issue-<n>/plan.json` | `PASS` | Initial implementation |
+| Initial implementation to verification | `verify` / `verify.json` | `PASS` or `FAIL` | Agent3 | `implement` / `.automation/runs/<cycle-id>/issue-<n>/implement.json` | `PASS` | Independent verification |
+| Verification failure to repair | `repair` / `repair.json` | `PASS` | Agent5 | `verify` / `.automation/runs/<cycle-id>/issue-<n>/verify.json` | `FAIL` | Emit failure packet for Agent2 |
+| Repair to fresh implementation | `implement` / `implement.json` | `PASS` | Agent2 | `repair` / `.automation/runs/<cycle-id>/issue-<n>/repair.json` | `PASS` | Fresh repair implementation; replaces the prior implementation artifact |
+| Repair implementation to verification | `verify` / `verify.json` | `PASS` or `FAIL` | Agent3 | `implement` / `.automation/runs/<cycle-id>/issue-<n>/implement.json` | `PASS` | Fresh verification of the repair implementation |
+| Verification pass to release | `release` / `release.json` | `PASS` | Agent4 | `verify` / `.automation/runs/<cycle-id>/issue-<n>/verify.json` | `PASS` | Serialized release |
+
+For every non-bootstrap stage, `predecessor` is the exact full repository-relative path to the single artifact named in
+the table, not merely the predecessor stage name or basename. Thus the initial `implement.json` predecessor is
+`.automation/runs/<cycle-id>/issue-<n>/plan.json`; `verify.json` after initial implementation has predecessor
+`.automation/runs/<cycle-id>/issue-<n>/implement.json`; failed verification emits `repair.json` with predecessor
+`.automation/runs/<cycle-id>/issue-<n>/verify.json`; the fresh repair `implement.json` has predecessor
+`.automation/runs/<cycle-id>/issue-<n>/repair.json`; and the next `verify.json` has predecessor
+`.automation/runs/<cycle-id>/issue-<n>/implement.json`. The repair cycle may repeat through verification failure →
+`repair.json` → fresh `implement.json` → `verify.json` at most `MAX_REPAIR_ROUNDS`.
+
+Required fields for every handoff:
+
+```json
+{
+  "schema_version": 1,
+  "cycle_id": "string",
+  "repository": "karmacje/library-management-sys",
+  "branch": "prototype",
+  "issue": 0,
+  "stage": "discover",
+  "agent": "Agent1",
+  "result": "PASS",
+  "created_at": "ISO-8601",
+  "baseline_head": "40-hex-sha",
+  "tested_head": "40-hex-sha",
+  "worktree": ".worktrees/issue-0",
+  "predecessor": null,
+  "evidence": [],
+  "changed_paths": [],
+  "next_action": "string",
+  "control_state": "RUNNING"
+}
+```
+
+For the bootstrap `discover` handoff, `predecessor` must be JSON `null`; it has no predecessor. For every other stage,
+`predecessor` must be the exact full repository-relative path to the expected predecessor handoff. Machine validation
+must enforce this rule: reject `predecessor` as a string for bootstrap `discover`, reject `predecessor` as `null` for any
+non-`discover` stage or for a later `discover` artifact, and reject a basename, stage name, or mismatched full path,
+stage, or result for every stage.
+
+Additional stage requirements:
+
+- `discover`: live issue URL/state, blockers, dependency IDs, file-footprint estimate, eligibility, and selected baseline.
+- `plan`: DAG edges, conflict/resource locks, assigned slots, model roles, worktree, port, browser mode, and release plan.
+- `implement`: acceptance mapping, commands, reviewable diff, and explicit note that commit/push/closure are deferred.
+- `verify`: acceptance assertions, automated/browser/database commands and outputs, routes/interactions, evidence artifacts, tested diff, and unverified criteria.
+- `repair`: failed findings, reproduction, expected/actual behavior, changed hypothesis, attempted changes, remaining rounds, and fresh verification request.
+- `release`: commit SHA, remote ref confirmation, issue comment URL, live issue state, and next action.
+
+`evidence` entries must include type, location or command, and outcome. Never place secrets or secret-bearing traces in handoffs, issue comments, commits, or public artifacts.
+
+Validate JSON syntax, schema, required fields, enum values, SHA format, exact stage/path, and referenced predecessor and evidence paths before acceptance. Reject a handoff as stale if any of these mismatch:
+
+- cycle ID, repository, branch, issue, stage, or worktree;
+- expected predecessor or predecessor stage/result;
+- baseline or tested diff for a gate that depends on that diff;
+- live issue state/dependency state after discovery;
+- the current control state or active stop/pause;
+- the handoff is older than the durable checkpoint or is superseded by a newer artifact for the same stage.
+
+No handoff with `FAIL`, `BLOCKED`, or missing evidence is a pass. `BLOCKED` requires exact manual requirements and next action. Agent5 persists the latest accepted handoff/checkpoint in `docs/agents/issue-automation-progress.md` without secrets.
+
+## Roles and gates
+
+### Agent1: discovery and eligibility
+
+Read `AGENTS.md`, `docs/agents/issue-tracker.md`, `GLOSSARY.md`, relevant ADRs, spec #1 including comments, the selected issue including comments, and approved docs (`docs/remaining-mvp-spec.md`, `docs/mvp-scope.md`, `docs/design-decisions.md`, and relevant ticket details). Treat live GitHub state and the checkout as authoritative. `docs/tickets-index.md` maps planning IDs to actual issue numbers; its introductory progress text may be stale.
+
+Verify repository identity, status, branch, HEAD, upstream, remote refs, recent commits, and live issue/dependency state with `gh` from this repository. Report branch mismatch rather than switching. Select only an unfinished, approved issue with no open blockers, and emit `discover.json`.
+
+### Agent2: implementation
+
+After `discover` PASS, recheck branch, blockers, baseline, worktree, and footprint. Invoke the requested implementation instruction, replacing the placeholder:
 
 ```text
 /implement issue #<number> on prototype using spec #1 and the approved docs.
 ```
 
-If `/implement` is not installed as an executable skill, use this as the implementation task instruction and follow the available repository workflow; do not pretend a missing command ran.
+If `/implement` is not installed as an executable skill, use that exact text as the implementation task instruction and follow the available repository workflow; do not pretend a missing command ran.
 
-Recheck branch, issue blockers, and baseline. Assign the ticket to the authenticated implementer as required by the tracker guidance. Resume the existing implementation and satisfy only this issue's acceptance criteria. Read the installed Next.js guides before changing framework code. Run relevant implementation checks and provide a reviewable diff and acceptance mapping. Leave commits, pushes, closure, and final acceptance to later agents. Hand off `PASS` only when ready for independent verification.
+Assign the ticket to the authenticated implementer as required by tracker guidance. Implement only the selected issue in its worktree, satisfying only its acceptance criteria. Read installed Next.js guides before changing framework code. Run focused implementation checks, emit a reviewable diff and acceptance mapping, and write `implement.json`. Commits, pushes, closure, and final acceptance remain deferred.
 
-### 3. Agent3: independent Playwright verification after Agent2 PASS
+### Agent3: independent verification
 
-Before browser work, read the repository-installed [playwright-cli skill](../../.agents/skills/playwright-cli/SKILL.md) for interaction, observation, and verification guidance. Skills were installed with `pnpm exec playwright init-skills --loop=agents`. For visible acceptance testing, Agent3 delegates a test brief to Codex's browser executor rather than driving each interaction through shell CLI commands. This owner-requested browser-tool workflow supersedes the earlier mandatory CLI/headed-session approach. Do not claim a skill's CLI command ran when its guidance was applied through browser tools instead.
+After `implement` PASS, recheck issue, worktree, branch, and exact tested diff. Run independent lanes within the issue's slot budget. Child workers consume both the issue's subagent budget and the global slot budget. Primary issue agents are not counted as subagents, but every primary agent that occupies a worker slot is counted against `MAX_TOTAL_SLOTS`; the issue's primary-agent slot and all child-worker slots must fit within both the issue and global budgets.
 
-Recheck the issue and diff. Prepare the app using the established test-server workflow, then have Codex navigate the real routes, inspect snapshots, and interact with the app as a real user. Choose elements from observed snapshots or accessible locators. Exercise the issue's acceptance journeys, relevant failure/recovery paths, and persistence behavior. Verify visible outcomes and resulting records/quantities, rather than relying only on prewritten test results. Use the agreed browser and controlled service boundaries; clearly distinguish stubbed results from real integrations. UI acceptance journeys must actually exercise the UI even if a page exposes a shortcut tool.
+- automated: typecheck, lint, build, tests, and relevant issue checks;
+- browser: acceptance journeys and failure/recovery paths in the configured browser mode;
+- integration/database: persistence and connected checks required by the issue.
 
-#### Agent3 → Codex browser execution → Agent3 decision
+Agent3 may run bounded parallel lanes, but owns the final `PASS`, `FAIL`, or `BLOCKED` decision. Parallel lanes share one issue baseline and must not edit the worktree. Use [playwright-cli](../../.agents/skills/playwright-cli/SKILL.md) guidance. Use [playwright-trace](../../.agents/skills/playwright-trace/SKILL.md) for failing/ambiguous recorded runs and [playwright-component-testing](../../.agents/skills/playwright-component-testing/SKILL.md) only when component isolation is justified.
 
-1. Agent3 sends Agent5/Codex one bounded test brief containing cycle/issue, tested baseline/diff, verified local app URL and server readiness, safe fixture account roles, acceptance steps, expected visible results, failure cases, evidence needed, cleanup, and active stop/quota/deadline guards. Never include real secret keys or authentication tokens.
-2. Codex, acting as the browser executor within Agent3's verification stage, opens a **new visible tab in Codex's in-app browser** using the available browser-control tools. Use the documented browser entry point and a visible tab (for example browser ID `iab` with `visible: true` where supported). This is a browser tab, not a new chat or a second implementation worker. Announce the tab opening so the owner can watch.
-3. Codex performs the brief through browser/computer-use tools, observing the live page between dependent actions. Batch only independent operations; avoid a shell command or a fresh agent handoff for every click. Keep the tab visible during testing and show interaction/cursor feedback when the runtime supports it. If the owner requires the actual Windows mouse pointer to move, use the supported native computer-use interface after reading its skill and runtime guidance; browser locator clicks alone do not establish physical cursor movement. Do not claim unsupported cursor behavior.
-4. Codex returns a structured findings handoff to Agent3: tab/session identity, steps actually performed, observed vs expected outcomes, assertions, snapshots/screenshots or traces, console/network findings where relevant, deviations, failures, incomplete criteria, and fixture/live limits. Preserve the exact tested baseline/diff and control state. The executor reports evidence; it cannot authorize commits or close issues.
-5. Agent3 reviews Codex's findings together with the required automated/database checks, resolves discrepancies, and issues its own final `PASS`, `FAIL`, or `BLOCKED`. A browser-executor success alone is insufficient. Agent5 releases Agent4 only after Agent3's final `PASS`.
+For visible modes, Agent3 sends a bounded brief to the Copilot SDK browser executor in VS Code. The executor opens a new visible tab, observes live pages, performs observed interactions, and returns a structured findings handoff. Agent3 combines that evidence with automated/database checks. Never claim an interaction or physical pointer action ran unless observed. A browser-executor success alone cannot pass the gate.
 
-If the Codex tab cannot access the local app, visible browser/computer control is unavailable, or required cursor visibility is unsupported, report the precise capability limitation to Agent5 and pause for owner guidance. Do not silently fall back to a shell-driven browser, headless-only verification, or claim an unobserved result. Existing automated regression suites may still run through the normal test commands. Never control or close unrelated tabs/windows. Follow the browser tool's completion, tab-marking, and manual-takeover requirements.
+For `hybrid-autonomous`, shell/headless automation may support checks but cannot replace visible acceptance journeys. For `visible-vscode`, visible evidence is mandatory. For `strict-visible`, native pointer/cursor evidence is mandatory when the interaction requires it and the supported runtime provides that capability.
 
-Use the [playwright-trace skill](../../.agents/skills/playwright-trace/SKILL.md) when investigating a failing or ambiguous recorded run: inspect actions, snapshots, requests, console output, and errors, then include the findings and trace path in the handoff. The [playwright-component-testing skill](../../.agents/skills/playwright-component-testing/SKILL.md) is available for justified component-isolation work; it supplements the approved browser/database seams and does not replace app acceptance journeys or authorize scaffolding a component gallery for every issue.
+If required browser capability is unavailable, report the precise limitation and emit `BLOCKED`; do not silently downgrade modes or claim unobserved results. Screenshots alone, mocked success, or a prewritten test result do not prove real acceptance.
 
-Run `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm test`, relevant browser tests, and database/connected checks required by the issue. Record commands, results, routes, interactions, assertions, artifact locations, and unverified criteria. A screenshot alone or mocked success does not prove real service acceptance. Do not expose environment secrets in reports.
+Emit `verify.json` only after all material acceptance criteria are demonstrated. Include commands, routes, interactions, assertions, artifacts, observed outcomes, skill/capability usage, and unverified criteria. Never expose secrets.
 
-Include the skills applied, Codex browser-executor findings, visible tab/session, observed interactions, outcome assertions, and any trace diagnosis in Agent3's final handoff. Close only automation-owned browser sessions and test servers on completion or stop. Keep authentication state and traces containing sensitive data out of commits and public issue comments. Missing required skill/browser capability requires a precise `BLOCKED` handoff to Agent5 rather than silently skipping visible interaction.
+### Agent4: serialized release
 
-Return `PASS` only when all material acceptance criteria are demonstrated. On failure, Agent5 returns the findings to Agent2, waits for its new implementation handoff, then requests fresh Agent3 verification. Do not commit, push, or close issues.
+Agent4 may start only after `verify.json` has a machine-valid `PASS`. Before release, recheck branch, issue, worktree, and tested diff; any application change invalidates verification and returns the issue to Agent3. Acquire the single `prototype` release lock, then:
 
-### 4. Agent4: commit, push, and close after Agent3 PASS
+1. review and stage only issue-authorized files and progress evidence;
+2. commit with a descriptive subject and `Closes #<number>` or `Resolves #<number>`;
+3. push normally to verified `prototype`;
+4. verify the remote ref contains the commit;
+5. post acceptance evidence, limitations, and commit reference on the issue;
+6. close the issue as completed and verify live closure;
+7. emit `release.json` and release the lock.
 
-Verify that branch, issue, and tested diff still match the passed handoff. Any application change after verification returns to Agent3. Review the diff and stage only the issue's authorized files and progress evidence.
+Closing keywords on `prototype` alone do not close issues unless the commit reaches GitHub's default branch. Explicit verified closure is required. Never close parent spec #1 merely because a child is complete.
 
-Commit with a descriptive subject and `Closes #<number>` or `Resolves #<number>` in the message. Push normally to the verified `prototype` branch and verify that the remote ref contains the commit. On push failure, leave the issue open and report the recoverable checkpoint.
+On push failure, leave the issue open and checkpoint recoverable state. On interruption after push, resume the missing comment/closure steps; do not create a duplicate implementation commit.
 
-After the successful push, post the acceptance explanation, test evidence, remaining limitations, and commit reference on the GitHub issue; then close it as completed and verify live closure. Closing keywords on `prototype` alone do not automatically close an issue unless the commit reaches GitHub's default branch, so explicit verified closure is required here. Do not close parent spec #1 merely because one child finished.
+### Agent5: scheduling and control
 
-Update the durable checkpoint with the commit SHA, remote confirmation, issue URL/state, and next action. Return `PASS` only after commit, push, evidence comment, and issue closure all succeed. If interrupted after pushing, resume the missing reporting/closure steps without creating a duplicate implementation commit.
+Agent5 computes DAG readiness from live issue dependencies and file footprints, allocates slots, starts soft work, validates handoffs, and advances only passed hard gates. Release finished workers and immediately schedule newly ready work where slot/conflict/resource limits permit. Agent5 may use bounded repair support, but cannot let support workers bypass the owner or gate authority.
 
-### 5. Loop gate
+## Repair loops
 
-Agent5 waits for Agent4's final `PASS` and verified commit before returning to Agent1. Agent1 rechecks the branch and live issue dependencies on every iteration. Continue until all eligible approved issues are complete or a concrete blocker prevents safe progress. Never skip a failed gate or close an unverified issue. Preserve the checkpoint and report the next required action when blocked.
+On `verify` `FAIL`, Agent5 emits `repair.json` as the failure packet and hands every finding to Agent2: failed criteria,
+reproduction, expected/actual behavior, commands/artifacts, tested baseline/diff, evidence gaps, and the repair round.
+`repair.json` must have predecessor `.automation/runs/<cycle-id>/issue-<n>/verify.json`. Agent2 changes only the issue
+worktree and emits a fresh `implement.json` whose predecessor is
+`.automation/runs/<cycle-id>/issue-<n>/repair.json`; this is the repair implementation PASS that reopens verification.
+Agent5 releases Agent3 for fresh verification only after that `implement.json` passes, and the new `verify.json`
+predecessor is `.automation/runs/<cycle-id>/issue-<n>/implement.json`. A later failed `verify.json` emits a new
+`repair.json` and may repeat this repair cycle at most `MAX_REPAIR_ROUNDS`.
+
+Exhausting `MAX_REPAIR_ROUNDS` emits `BLOCKED`, with findings and the next manual/engineering action. Repeated attempts that reproduce the same failure without new evidence or changed hypothesis are a loop, not progress. If implementation help is required, Agent5 may spawn a bounded, file-owned helper under `MAX_SUBAGENTS_PER_ISSUE`; the helper cannot bypass Agent2 or release later gates.
+
+## Stop, resume, and credit controls
+
+Honor user `stop` or `pause` immediately: interrupt active workers, stop only identified automation-owned child processes, preserve changes, and checkpoint the incomplete stage. No new implementation, test, commit, push, comment, or closure may start after stopping. Record the actual outcome of operations that already completed; never assume rollback.
+
+User `go`, `resume`, or equivalent resumes from the durable checkpoint after rechecking branch, worktree, live issue state/dependencies, active processes, and Copilot free-credit usage. Do not restart completed work or skip an incomplete gate. An interrupted stage has no implied `PASS`.
+
+Before releasing a stage, before every commit/push/closure, and at least once per minute while workers run, Agent5 checks the user's Copilot free-credit usage using the host usage-limits tool. Stop only when a checked `usedPercent >= 90`, leaving 10% or less remaining, and record control state `PAUSED_CREDITS`. If usage is unavailable, log `quota_status=UNAVAILABLE`, notify once, and continue under the configurable safety caps; do not pause merely for unavailable quota. Never inspect credential files to obtain usage information.
+
+Persist control state (`RUNNING`, `PAUSED_USER`, `PAUSED_CREDITS`, or `BLOCKED_MANUAL`), reason, last verified stage/diff, pending findings, next action, and manual requirements. Every worker receives active stop conditions and checks them between bounded operations.
+
+## Safety and completion
+
+- Never merge to `main`, deploy, force-push, publish secrets, activate paid services, fabricate external evidence, or close parent spec #1.
+- Missing credentials, samples, access, security decisions, owner input, or external acceptance evidence require `BLOCKED`; name required variable names and configuration locations without requesting secret values in chat or printing them.
+- Read installed Next.js guides before modifying framework code.
+- Keep unrelated local changes intact; never reset, discard, or include unrelated changes.
+- Never claim an interaction or physical pointer action ran unless observed.
+- Never close an issue without a passed independent verification gate, successful push, evidence comment, and live closure check.
+- `stop`/`pause` is authoritative; a reminder or progress message never overrides it.
+- Resume only from the durable checkpoint and revalidate the affected gate. A resume from `PAUSED_CREDITS` requires a fresh usage check with `usedPercent < 90`; a resume after quota-unavailable `UNAVAILABLE` handling requires rechecking quota and, if still unavailable, the configured safety caps remain in force.
+- Continue until all eligible approved issues within `MAX_ISSUES_PER_RUN` are complete or a concrete blocker prevents safe progress. Report the next required action when blocked.

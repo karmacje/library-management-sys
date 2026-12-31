@@ -1,5 +1,13 @@
 # Issue automation checkpoint
 
+- Cycle: `issue-9-autonomous-20261231`. Repository: `karmacje/library-management-sys`. Branch/worktree: `prototype` primary plus isolated `issue-9-t08` worktree at `.worktrees/issue-9`; primary `HEAD` and `origin/prototype` are `55b3c4345444d251f1c4dbb935739e72edfc8d0b`.
+- Control state: `PAUSED_USER` pending the owner's commit of the runbook changes. Quota usage could not be checked because the host usage-limits tool is unavailable; safety caps are active (`MAX_ACTIVE_ISSUES=2`, `MAX_SUBAGENTS_PER_ISSUE=1`, `MAX_TOTAL_SLOTS=4`) and no quota claim is made.
+- Live eligibility: issue #9 / T08 is OPEN and ready; blockers #6/#7/#8 are CLOSED. Parent spec #1 remains OPEN.
+- Server implementation for #9 is present in the isolated worktree: Stage 2 provider helper, processing route, normalized grouping/existing-match planning, processing-context RPC, test fixture support, and focused tests. Focused tests 6/6 and `pnpm typecheck`/focused ESLint passed in the worktree.
+- UI implementation for #9 is partially checkpointed: `tests/browser/extraction-connected.spec.ts` was updated with multi-chunk `/api/process` interception and retry coverage. `components/connected-extraction.tsx` and `components/shared-catalog.tsx` were not yet updated. The UI worker was stopped before commit/push/closure and no issue state was changed.
+- Next resume action: continue #9 from the existing worktree; implement Stage 2 orchestration/status merging in `components/connected-extraction.tsx`, remove the stale later-ticket copy in `components/shared-catalog.tsx`, rerun focused checks and connected Playwright verification, obtain independent PASS, then resume serialized release only after the owner commits the runbook changes.
+- No secrets, cover bytes, issue comments, commits, pushes, or closures were created for this checkpoint.
+
 - Current workspace handoff: Copilot SDK in VS Code. Active workflow instructions use the VS Code browser; older Codex entries below are historical evidence, not active instructions.
 - Cycle: `issue-8-ff661c6-20261223`.
 - Repository: `karmacje/library-management-sys`.

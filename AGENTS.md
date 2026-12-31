@@ -44,8 +44,8 @@ independent Playwright acceptance verification.
 ### Playwright skills
 
 Agent3 reads `.agents/skills/playwright-cli/SKILL.md` for verification guidance
-and delegates visible acceptance interaction to Codex browser/computer-use tools
-in a new visible Codex browser tab. Codex returns findings to Agent3; Agent3 owns
+and delegates visible acceptance interaction to Copilot SDK browser/computer-use tools
+in VS Code, using a new visible VS Code browser tab. Copilot SDK returns findings to Agent3; Agent3 owns
 the final decision. Do not use shell CLI commands for each interactive action.
 Use `.agents/skills/playwright-trace/SKILL.md` to diagnose recorded failures.
 Actual desktop mouse movement requires supported native computer control;
