@@ -1,0 +1,55 @@
+# Agent Workflow Monitor
+
+A local-only, observational dashboard for following the repository's AI-agent
+workflow. It is isolated from the production Next.js application and has no
+production routes, external services, or deployment configuration.
+
+## Start the monitor
+
+From this directory, run:
+
+```powershell
+node .\server.mjs
+```
+
+Then open <http://127.0.0.1:4179>. The server binds only to loopback. Press
+Ctrl+C in the terminal to stop it.
+
+The default tracker root is this monitor's parent repository directory. The
+server accepts an alternate root only through the `repositoryRoot` option to
+`createStatusServer`, for isolated tests; requests and environment variables
+cannot select a filesystem path.
+
+## Tracker source and freshness
+
+The monitor reads the workflow checkpoint at
+`docs/agents/issue-automation-progress.md` and the matching cycle projection at
+`.automation/runs/<cycle-id>/monitor-status.json`. The checkpoint's marked
+block selects the cycle ID. If a stage references an accepted handoff, the
+monitor reads that handoff from the same cycle's
+`.automation/runs/<cycle-id>/issue-<issue>/<stage>.json` path and reports
+whether its recorded fields match; this does not independently verify that an
+agent performed the reported work.
+
+The workflow updates the checkpoint and projection when state changes and at
+least every five minutes while reporting active work. The page polls the API
+every 30 seconds, refreshes when a hidden tab becomes visible, and also has a
+manual Refresh button. Active workers are marked stale after ten minutes
+without a heartbeat; stale data is never converted into an idle or successful
+result.
+
+The server performs local, read-only file access on each `GET /api/status`
+request. It does not use manual snapshots, historical reports, process
+inspection, or success-shaped fallback data. It does not schedule agents, run
+work, validate release authorization, or advance automation gates. Keep secrets
+out of the checkpoint, projection, and handoffs; generated `.automation/runs/`
+files remain ignored and uncommitted.
+
+## Dashboard
+
+Fresh working agents appear in a separate “Working now” group; the remaining
+agents appear below. Each character has a non-clickable pixel speech bubble
+beside them showing their reported current task. Fresh workers type at a tiny
+pixel desk with a monitor and keyboard, and fresh waiting agents have
+role-specific idle motions. Stale and other inactive states stay still, and
+reduced-motion preferences disable the animations.
