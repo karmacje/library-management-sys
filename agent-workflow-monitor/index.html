@@ -1,0 +1,1250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Workflow Field Log</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f6edcf;
+      --muted: #b8b49e;
+      --dim: #898a7a;
+      --night: #121a23;
+      --night-raised: #1b2731;
+      --panel: #202d37;
+      --panel-hi: #2a3941;
+      --line: #43544f;
+      --mint: #92d7af;
+      --gold: #f4ca78;
+      --coral: #ff927e;
+      --blue: #8ec8ed;
+      --lilac: #c4a8f3;
+      --pixel-size: 5px;
+      font-family: "Courier New", Courier, monospace;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(rgba(128, 163, 155, .035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(128, 163, 155, .035) 1px, transparent 1px),
+        var(--night);
+      background-size: 24px 24px;
+      line-height: 1.55;
+    }
+
+    button { font: inherit; }
+    button:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 4px;
+    }
+
+    .shell { width: min(1160px, calc(100% - 40px)); margin: 0 auto; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 26px 0 21px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand { display: flex; align-items: center; gap: 15px; }
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border: 2px solid var(--mint);
+      color: var(--mint);
+      box-shadow: 4px 4px 0 #43544f;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: -2px;
+    }
+    .eyebrow, .section-kicker, .micro-label {
+      color: var(--mint);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    .brand h1 { margin: 1px 0 0; font-size: clamp(17px, 3vw, 23px); line-height: 1.2; }
+    .header-actions { display: flex; align-items: center; gap: 15px; }
+    .read-only {
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .button {
+      min-height: 40px;
+      padding: 8px 13px;
+      border: 2px solid var(--mint);
+      border-radius: 0;
+      color: var(--night);
+      background: var(--mint);
+      box-shadow: 3px 3px 0 #3b7257;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .button:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #3b7257; }
+    .button:disabled { cursor: wait; opacity: .72; }
+
+    main { padding: 26px 0 54px; }
+    .connection {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin: 0 0 20px;
+      padding: 12px 15px;
+      border: 1px solid #4b6b5d;
+      background: #1c302b;
+      color: #d4f1dd;
+      font-size: 12px;
+    }
+    .connection[hidden] { display: none; }
+    .connection.error { border-color: #89564d; background: #352523; color: #ffd2c8; }
+    .connection-mark { flex: 0 0 auto; color: var(--mint); font-weight: 900; }
+    .connection.error .connection-mark { color: var(--coral); }
+    .connection strong { display: block; margin-bottom: 1px; }
+    .connection p { margin: 0; color: inherit; overflow-wrap: anywhere; }
+
+    .hero {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 24px;
+      align-items: start;
+      padding: 24px;
+      border: 2px solid var(--line);
+      background: linear-gradient(135deg, #263841, #202c35 68%);
+      box-shadow: 6px 6px 0 rgba(0, 0, 0, .22);
+    }
+    .hero::before, .panel::before {
+      position: absolute;
+      top: -2px;
+      left: 18px;
+      width: 48px;
+      height: 3px;
+      background: var(--gold);
+      content: "";
+    }
+    .hero h2 { margin: 5px 0 7px; font-size: clamp(20px, 3vw, 28px); line-height: 1.25; }
+    .goal { max-width: 760px; margin: 0; color: #d3d1bd; font-size: 13px; overflow-wrap: anywhere; }
+    .hero-stats { display: grid; min-width: 164px; gap: 10px; }
+    .stat {
+      padding: 10px 12px;
+      border-left: 2px solid var(--gold);
+      background: rgba(10, 17, 22, .3);
+    }
+    .stat .micro-label { display: block; color: var(--muted); font-size: 9px; }
+    .stat-value { display: block; margin-top: 3px; font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
+    .control-value { color: var(--gold); }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 22px;
+      margin: 12px 2px 27px;
+      color: var(--muted);
+      font-size: 10px;
+    }
+    .meta-row strong { color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
+    .issues-list { display: grid; gap: 22px; }
+    .issue-report { display: grid; gap: 15px; }
+    .issue-report .stage-section { margin-top: 0; }
+    .issue-hero { grid-template-columns: minmax(0, 1fr); }
+    .issue-heading { margin: 0 0 12px; }
+    .issue-heading h2 { margin: 4px 0 7px; font-size: clamp(18px, 2.5vw, 24px); line-height: 1.25; overflow-wrap: anywhere; }
+    .issue-goal { margin: 0; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+    .issue-subheading { margin: 0 0 8px; font-size: 12px; }
+    .empty-state { margin: 0; padding: 15px; border: 1px dashed var(--line); color: var(--muted); font-size: 11px; }
+
+    .section-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 0 0 12px;
+    }
+    .section-heading h2 { margin: 3px 0 0; font-size: 17px; }
+    .section-note { color: var(--muted); font-size: 10px; text-align: right; }
+    .panel {
+      position: relative;
+      padding: 19px;
+      border: 1px solid var(--line);
+      background: rgba(29, 41, 50, .9);
+    }
+    .acceptance-layout { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 22px; align-items: start; }
+    .acceptance-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+    .acceptance-item {
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: start;
+      padding: 8px 10px;
+      border: 1px solid rgba(95, 114, 108, .45);
+      background: rgba(9, 16, 21, .25);
+      font-size: 11px;
+    }
+    .acceptance-item .checkmark { color: var(--mint); font-weight: 900; text-align: center; }
+    .acceptance-item .checkmark.open { color: var(--gold); }
+    .acceptance-label { overflow-wrap: anywhere; }
+    .tag {
+      align-self: start;
+      padding: 2px 6px;
+      border: 1px solid currentColor;
+      color: var(--muted);
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .tag.complete { color: var(--mint); }
+    .tag.in_progress { color: var(--blue); }
+    .tag.blocked { color: var(--coral); }
+    .tag.pending { color: var(--gold); }
+    .completion-card {
+      padding: 13px;
+      border: 1px dashed #728177;
+      background: #19262b;
+    }
+    .completion-number { display: block; margin: 5px 0 2px; color: var(--gold); font-size: 23px; font-weight: 900; }
+    .completion-caption { color: var(--muted); font-size: 10px; }
+    .completion-breakdown { margin: 10px 0 0; padding-top: 9px; border-top: 1px solid var(--line); color: #d4d0b9; font-size: 9px; }
+
+    .stage-section { margin-top: 25px; }
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .stage {
+      position: relative;
+      min-height: 85px;
+      padding: 11px;
+      border: 1px solid var(--line);
+      background: var(--night-raised);
+    }
+    .stage::after {
+      position: absolute;
+      top: 18px;
+      right: -10px;
+      z-index: 1;
+      width: 10px;
+      border-top: 1px dashed #78877b;
+      content: "";
+    }
+    .stage:last-child::after { display: none; }
+    .stage-index { color: var(--dim); font-size: 9px; }
+    .stage-title { display: block; min-height: 32px; margin: 4px 0 7px; font-size: 10px; font-weight: 700; overflow-wrap: anywhere; }
+    .stage-footer { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .stage-state, .gate-state { color: var(--muted); font-size: 8px; text-transform: uppercase; }
+    .stage.complete { border-top: 2px solid var(--mint); }
+    .stage.in_progress { border-top: 2px solid var(--blue); }
+    .stage.paused { border-top: 2px solid var(--gold); }
+    .stage.blocked { border-top: 2px solid var(--coral); }
+    .stage .gate-state.pass { color: var(--mint); }
+    .stage .gate-state.fail, .stage .gate-state.blocked { color: var(--coral); }
+    .stage .gate-state.none { color: var(--dim); }
+    .stage .gate-state.unverified { color: var(--gold); border: 1px dashed currentColor; padding: 1px 4px; }
+    .handoff-warning { margin: 7px 0 0; color: var(--gold); font-size: 9px; overflow-wrap: anywhere; }
+
+    .agents-section { margin-top: 31px; }
+    .agents-heading { align-items: center; }
+    .agent-hint { color: var(--muted); font-size: 10px; }
+    .agent-group { margin-top: 16px; }
+    .agent-group-heading { margin: 0 0 8px; color: var(--muted); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+    .working-empty { margin: 0; padding: 11px; border: 1px dashed var(--line); color: var(--dim); font-size: 9px; }
+    .agent-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    .agent-card {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      align-items: stretch;
+      padding: 12px 11px;
+      border: 1px solid var(--line);
+      border-bottom: 3px solid var(--agent-accent, var(--line));
+      border-radius: 0;
+      color: var(--ink);
+      background: linear-gradient(160deg, #25343c, #1b2830);
+      text-align: left;
+    }
+    .agent-topline { display: flex; justify-content: space-between; gap: 6px; color: var(--muted); font-size: 8px; letter-spacing: .08em; }
+    .agent-visual-row {
+      display: flex;
+      min-height: 83px;
+      align-items: flex-start;
+      gap: 8px;
+      margin: 5px 0 8px;
+    }
+    .agent-avatar {
+      display: flex;
+      flex: 0 0 38px;
+      min-width: 38px;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+    .agent-avatar.is-working { flex-basis: 78px; min-width: 78px; }
+    .sprite {
+      display: grid;
+      grid-template-columns: repeat(7, var(--pixel-size));
+      grid-auto-rows: var(--pixel-size);
+      gap: 1px;
+      image-rendering: pixelated;
+      filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, .35));
+    }
+    .coder-scene {
+      position: relative;
+      flex: 0 0 76px;
+      width: 76px;
+      height: 70px;
+      image-rendering: pixelated;
+      filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, .35));
+    }
+    .coder-chair {
+      position: absolute;
+      z-index: 0;
+      top: 28px;
+      left: 44px;
+      width: 27px;
+      height: 17px;
+      border: 3px solid #43544f;
+      border-bottom: 0;
+    }
+    .coder-chair::after {
+      position: absolute;
+      bottom: -5px;
+      left: 5px;
+      width: 14px;
+      height: 3px;
+      background: #43544f;
+      content: "";
+    }
+    .coder-head {
+      position: absolute;
+      z-index: 2;
+      top: 13px;
+      left: 50px;
+      width: 16px;
+      height: 13px;
+      background: #f1bc86;
+    }
+    .coder-hair {
+      position: absolute;
+      top: -4px;
+      left: -2px;
+      width: 20px;
+      height: 5px;
+      background: #22262c;
+      box-shadow: -2px 4px #22262c, 2px 4px #22262c;
+    }
+    .coder-eyes {
+      position: absolute;
+      top: 6px;
+      left: 3px;
+      width: 2px;
+      height: 2px;
+      background: #22262c;
+      box-shadow: 6px 0 #22262c;
+    }
+    .coder-neck {
+      position: absolute;
+      z-index: 1;
+      top: 25px;
+      left: 55px;
+      width: 7px;
+      height: 5px;
+      background: #f1bc86;
+    }
+    .coder-torso {
+      position: absolute;
+      z-index: 1;
+      top: 28px;
+      left: 47px;
+      width: 23px;
+      height: 15px;
+      background: var(--agent-accent, #92d7af);
+      box-shadow: -3px 4px #22262c, 3px 4px #22262c;
+    }
+    .coder-legs {
+      position: absolute;
+      z-index: 1;
+      top: 42px;
+      left: 49px;
+      width: 18px;
+      height: 6px;
+      background: #29374b;
+    }
+    .coder-legs::before,
+    .coder-legs::after {
+      position: absolute;
+      bottom: -5px;
+      width: 9px;
+      height: 4px;
+      background: #22262c;
+      content: "";
+    }
+    .coder-legs::before { left: 0; }
+    .coder-legs::after { right: -3px; }
+    .coder-arms {
+      position: absolute;
+      z-index: 3;
+      top: 35px;
+      left: 29px;
+      width: 19px;
+      height: 4px;
+      background: #f1bc86;
+    }
+    .coder-hands {
+      position: absolute;
+      top: 1px;
+      left: -3px;
+      width: 7px;
+      height: 3px;
+      background: #f1bc86;
+      box-shadow: 2px 2px #f1bc86;
+      animation: typing-hands .42s steps(2, end) infinite;
+    }
+    .coder-monitor {
+      position: absolute;
+      z-index: 2;
+      top: 5px;
+      left: 5px;
+      display: flex;
+      width: 25px;
+      height: 21px;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--agent-accent, #92d7af);
+      background: #111b20;
+    }
+    .coder-monitor::before {
+      position: absolute;
+      bottom: -17px;
+      left: 8px;
+      width: 5px;
+      height: 15px;
+      background: var(--agent-accent, #92d7af);
+      content: "";
+    }
+    .coder-monitor::after {
+      position: absolute;
+      bottom: -17px;
+      left: 5px;
+      width: 11px;
+      height: 2px;
+      background: var(--agent-accent, #92d7af);
+      content: "";
+    }
+    .coder-screen {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .coder-screen .terminal-line { width: 9px; }
+    .terminal-line {
+      width: 12px;
+      height: 5px;
+      background: repeating-linear-gradient(to bottom, #61a6ba 0 2px, transparent 2px 4px);
+      animation: code-shift 1.6s steps(2, end) infinite;
+    }
+    .terminal-cursor {
+      width: 2px;
+      height: 7px;
+      background: #e9d88a;
+      animation: terminal-blink .8s steps(2, end) infinite;
+    }
+    .coder-desk {
+      position: absolute;
+      z-index: 4;
+      top: 43px;
+      left: 1px;
+      width: 74px;
+      height: 4px;
+      background: #9a7049;
+      box-shadow: 0 2px #624b37;
+    }
+    .coder-desk::before,
+    .coder-desk::after {
+      position: absolute;
+      top: 5px;
+      width: 3px;
+      height: 14px;
+      background: #76563b;
+      content: "";
+    }
+    .coder-desk::before { left: 7px; }
+    .coder-desk::after { right: 7px; }
+    .coder-keyboard {
+      position: absolute;
+      z-index: 5;
+      top: 37px;
+      left: 7px;
+      width: 25px;
+      height: 5px;
+      border: 1px solid #92d7af;
+      background: repeating-linear-gradient(to right, #92d7af 0 3px, #17242a 3px 5px);
+    }
+    .agent-bubble {
+      position: relative;
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 5px 6px;
+      border: 2px solid var(--agent-accent, var(--line));
+      color: var(--ink);
+      background: color-mix(in srgb, var(--agent-accent, var(--line)) 15%, #1b2731);
+      box-shadow: 2px 2px 0 rgba(0, 0, 0, .28);
+      font-size: 9px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+    .agent-bubble::before {
+      position: absolute;
+      top: 10px;
+      left: -7px;
+      width: 5px;
+      height: 5px;
+      border-bottom: 2px solid var(--agent-accent, var(--line));
+      border-left: 2px solid var(--agent-accent, var(--line));
+      background: color-mix(in srgb, var(--agent-accent, var(--line)) 15%, #1b2731);
+      box-shadow: -2px 2px 0 -1px var(--agent-accent, var(--line));
+      content: "";
+    }
+    .agent-bubble::after {
+      position: absolute;
+      top: 12px;
+      left: -2px;
+      width: 2px;
+      height: 4px;
+      background: color-mix(in srgb, var(--agent-accent, var(--line)) 15%, #1b2731);
+      content: "";
+    }
+    .agent-bubble-text {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 5;
+    }
+    .agent-card.is-waiting[data-agent-id="agent1"] .sprite { animation: wait-scout 3.2s ease-in-out infinite; transform-origin: center bottom; }
+    .agent-card.is-waiting[data-agent-id="agent2"] .sprite { animation: wait-builder 2.7s steps(2, end) infinite; transform-origin: center bottom; }
+    .agent-card.is-waiting[data-agent-id="agent3"] .sprite { animation: wait-verifier 3.6s ease-in-out infinite; }
+    .agent-card.is-waiting[data-agent-id="agent4"] .sprite { animation: wait-releaser 3s ease-in-out infinite; transform-origin: center bottom; }
+    .agent-card.is-waiting[data-agent-id="agent5"] .sprite { animation: wait-coordinator 3.4s ease-in-out infinite; transform-origin: center 25%; }
+    @keyframes typing-hands {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(1px); }
+    }
+    @keyframes wait-scout {
+      0%, 100% { transform: rotate(0); }
+      35% { transform: rotate(-3deg); }
+      70% { transform: rotate(2deg); }
+    }
+    @keyframes wait-builder {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-1px) rotate(-2deg); }
+    }
+    @keyframes wait-verifier {
+      0%, 80%, 100% { transform: translateY(0); }
+      88% { transform: translateY(-3px); }
+      94% { transform: translateY(0); }
+    }
+    @keyframes wait-releaser {
+      0%, 100% { transform: scaleX(1); }
+      45% { transform: scaleX(.96) translateY(1px); }
+      75% { transform: scaleX(1.02); }
+    }
+    @keyframes wait-coordinator {
+      0%, 100% { transform: rotate(0); }
+      30% { transform: rotate(3deg); }
+      60% { transform: rotate(-2deg); }
+    }
+    @keyframes code-shift {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(2px); }
+    }
+    @keyframes terminal-blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .pixel { width: var(--pixel-size); height: var(--pixel-size); }
+    .pixel.G { background: #92d7af; }
+    .pixel.S { background: #f1bc86; }
+    .pixel.K { background: #22262c; }
+    .pixel.B { background: #61a6ba; }
+    .pixel.O { background: #ed9d5a; }
+    .pixel.T { background: #d07f52; }
+    .pixel.P { background: #bda0e3; }
+    .pixel.V { background: #7279b4; }
+    .pixel.R { background: #e78372; }
+    .pixel.C { background: #577dba; }
+    .pixel.W { background: #e9d88a; }
+    .pixel.Y { background: #eff0d0; }
+    .pixel.empty { background: transparent; }
+    .agent-name { display: block; font-size: 13px; font-weight: 900; }
+    .agent-role { display: block; min-height: 30px; color: var(--muted); font-size: 9px; }
+    .agent-assignment, .agent-detail { display: block; margin-top: 5px; color: var(--muted); font-size: 8px; overflow-wrap: anywhere; }
+    .agent-detail.blocker { color: var(--coral); }
+    .agent-state {
+      align-self: flex-start;
+      margin: 7px 0;
+      padding: 2px 6px;
+      border: 1px solid currentColor;
+      color: var(--dim);
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: .07em;
+      line-height: 1.5;
+      text-transform: uppercase;
+    }
+    .agent-state.working { color: var(--mint); }
+    .agent-state.waiting { color: var(--blue); }
+    .agent-state.blocked { color: var(--coral); }
+    .agent-state.paused { color: var(--gold); }
+    .agent-state.done { color: var(--lilac); }
+    .agent-state.idle { color: var(--muted); }
+    .agent-state.missing { color: var(--dim); }
+    .agent-state.stale { color: var(--gold); border-style: dashed; }
+    .agent-updated { margin-top: auto; padding-top: 8px; color: var(--muted); font-size: 8px; }
+
+    .footer-note {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 24px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      color: var(--dim);
+      font-size: 9px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 900px) {
+      .agent-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .timeline { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .stage::after { display: none; }
+    }
+    @media (max-width: 620px) {
+      .shell { width: min(100% - 26px, 520px); }
+      .topbar { align-items: flex-start; padding-top: 18px; }
+      .brand { gap: 11px; }
+      .brand-mark { width: 36px; height: 36px; }
+      .read-only { display: none; }
+      .header-actions { gap: 0; }
+      .button { min-height: 38px; padding: 7px 9px; font-size: 9px; }
+      main { padding-top: 18px; }
+      .hero { grid-template-columns: 1fr; gap: 17px; padding: 19px 16px; }
+      .hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .meta-row { margin-bottom: 22px; }
+      .acceptance-layout { grid-template-columns: 1fr; gap: 12px; }
+      .completion-card { display: grid; grid-template-columns: auto 1fr; column-gap: 11px; align-items: center; }
+      .completion-card .micro-label { grid-column: 1 / -1; }
+      .completion-number { margin: 3px 0; }
+      .completion-caption { align-self: center; }
+      .completion-breakdown { grid-column: 1 / -1; }
+      .timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .agent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .agent-card { min-height: 200px; padding: 10px 9px; }
+      .section-heading { align-items: flex-start; }
+      .section-note { max-width: 42%; }
+    }
+    @media (max-width: 380px) {
+      .shell { width: calc(100% - 20px); }
+      .brand h1 { font-size: 15px; }
+      .eyebrow { font-size: 8px; }
+      .agent-grid { grid-template-columns: 1fr; }
+      .timeline { grid-template-columns: 1fr; }
+      .stage { min-height: 0; }
+      .stage-title { min-height: 0; }
+      .acceptance-item { grid-template-columns: 20px minmax(0, 1fr); }
+      .acceptance-item .tag { grid-column: 2; justify-self: start; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+      .agent-card.is-working .coder-hands,
+      .agent-card.is-waiting .sprite,
+      .terminal-line,
+      .terminal-cursor { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">WF</div>
+        <div>
+          <div class="eyebrow">Field log · operations room</div>
+          <h1>Workflow Monitor</h1>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="read-only">Read-only status board</span>
+        <button class="button" id="refresh-button" type="button">Refresh</button>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <div class="connection error" id="connection-banner" role="status" aria-live="polite">
+        <span class="connection-mark" aria-hidden="true">!</span>
+        <div>
+          <strong id="connection-title">Status unavailable</strong>
+          <p id="connection-message">Waiting for the first status snapshot.</p>
+        </div>
+      </div>
+
+      <div class="meta-row">
+        <span>Cycle: <strong id="cycle-id">—</strong></span>
+        <span>Control state: <strong id="control-state">Unavailable</strong></span>
+        <span>Repository: <strong id="repository">—</strong></span>
+        <span>Branch: <strong id="branch">—</strong></span>
+        <span>Next action: <strong id="next-action">—</strong></span>
+        <span>Last tracker update: <strong id="updated-at">No tracker report received</strong></span>
+        <span>Source: <strong>GET /api/status</strong></span>
+        <span>Polling: <strong>every 5 minutes</strong></span>
+      </div>
+
+      <section aria-labelledby="issues-heading">
+        <div class="section-heading">
+          <div>
+            <div class="section-kicker">Reported project tracker</div>
+            <h2 id="issues-heading">Tracked issues</h2>
+          </div>
+          <span class="section-note" id="issues-summary">Awaiting tracker data</span>
+        </div>
+        <div class="issues-list" id="issues-list"></div>
+      </section>
+
+      <section class="agents-section" aria-labelledby="agents-heading">
+        <div class="section-heading agents-heading">
+          <div>
+            <div class="section-kicker">Reported workers · five character roles</div>
+            <h2 id="agents-heading">Agent party</h2>
+          </div>
+          <span class="agent-hint">Only explicitly reported workers appear here.</span>
+        </div>
+        <section class="agent-group" aria-labelledby="working-heading">
+          <h3 class="agent-group-heading" id="working-heading">Working now</h3>
+          <div class="agent-grid" id="working-grid" aria-label="Fresh, working agents"></div>
+          <p class="working-empty" id="working-empty">No workers are currently reported by the tracker.</p>
+        </section>
+        <section class="agent-group" aria-labelledby="roster-heading">
+          <h3 class="agent-group-heading" id="roster-heading">Roster</h3>
+          <div class="agent-grid" id="agent-grid" aria-label="Other workflow agents"></div>
+          <p class="working-empty" id="roster-empty" hidden>No additional reported workers.</p>
+        </section>
+      </section>
+
+      <footer class="footer-note">
+        <span>Local status feed · display only</span>
+        <span>Active heartbeat threshold: 10 minutes</span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const HEARTBEAT_LIMIT = 10 * 60 * 1000;
+      const roles = [
+        { id: "agent1", name: "Scout", accent: "#92d7af", sprite: ["..GGG..", ".GGGGG.", ".GSKSG.", "..SSS..", ".BBSSB.", ".BBSSB.", "..BBB..", "..B.B.."] },
+        { id: "agent2", name: "Builder", accent: "#ed9d5a", sprite: ["..OOO..", ".OOOOO.", ".OSKSO.", "..SSS..", ".TTOTT.", ".TTTTT.", "..T.T..", ".T...T."] },
+        { id: "agent3", name: "Verifier", accent: "#bda0e3", sprite: ["..PPP..", ".PPPPP.", ".PSKSP.", "..SSS..", ".VVSVV.", ".VVSVV.", "..V.V..", "..V.V.."] },
+        { id: "agent4", name: "Releaser", accent: "#e78372", sprite: ["..RRR..", ".RRRRR.", ".RSKSR.", "..SSS..", ".CCSCC.", ".CCSCC.", "..C.C..", ".C...C."] },
+        { id: "agent5", name: "Coordinator", accent: "#8ec8ed", sprite: ["..WWW..", ".WWWWW.", ".WSKSW.", "..SSS..", ".CWSWC.", ".CCSCC.", "..C.C..", "..C.C.."] }
+      ];
+      const statusLabels = {
+        idle: "Idle",
+        working: "Working",
+        waiting: "Waiting",
+        blocked: "Blocked",
+        paused: "Paused",
+        done: "Done"
+      };
+      const elements = {
+        refresh: document.getElementById("refresh-button"),
+        banner: document.getElementById("connection-banner"),
+        bannerTitle: document.getElementById("connection-title"),
+        bannerMessage: document.getElementById("connection-message"),
+        issues: document.getElementById("issues-list"),
+        issuesSummary: document.getElementById("issues-summary"),
+        cycleId: document.getElementById("cycle-id"),
+        controlState: document.getElementById("control-state"),
+        repository: document.getElementById("repository"),
+        branch: document.getElementById("branch"),
+        nextAction: document.getElementById("next-action"),
+        updatedAt: document.getElementById("updated-at"),
+        workingGrid: document.getElementById("working-grid"),
+        workingEmpty: document.getElementById("working-empty"),
+        agentGrid: document.getElementById("agent-grid"),
+        rosterEmpty: document.getElementById("roster-empty"),
+      };
+      let currentSnapshot = null;
+      let feedUnavailable = false;
+      let lastError = "";
+      let requestInFlight = false;
+
+      function node(tag, className, text) {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        if (text !== undefined) element.textContent = text;
+        return element;
+      }
+
+      function validText(value) {
+        return typeof value === "string";
+      }
+
+      function validDate(value) {
+        return validText(value) &&
+          /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
+          Number.isFinite(Date.parse(value));
+      }
+
+      function isOneOf(value, choices) {
+        return choices.includes(value);
+      }
+
+      function validateSnapshot(data) {
+        if (!data || typeof data !== "object" || Array.isArray(data) ||
+            data.schemaVersion !== 1 || !validDate(data.updatedAt) ||
+            !isOneOf(data.controlState, ["RUNNING", "PAUSED_USER", "PAUSED_CREDITS", "BLOCKED_MANUAL", "COMPLETE"]) ||
+            !validText(data.cycleId) || !validText(data.repository) || !validText(data.branch) ||
+            !validText(data.nextAction) || !Array.isArray(data.issues) || !Array.isArray(data.workers)) {
+          throw new Error("The status response does not match schema version 1.");
+        }
+        const acceptanceStates = ["complete", "in_progress", "blocked", "pending"];
+        const stageStatuses = ["complete", "in_progress", "paused", "pending", "blocked"];
+        const gateStates = ["NONE", "PASS", "FAIL", "BLOCKED"];
+        const issueNumbers = new Set();
+        for (const issue of data.issues) {
+          if (!issue || typeof issue !== "object" || Array.isArray(issue) ||
+              !Number.isSafeInteger(issue.number) || issue.number <= 0 || issueNumbers.has(issue.number) ||
+              !validText(issue.title) || !validText(issue.goal) ||
+              !Array.isArray(issue.acceptance) || !Array.isArray(issue.stages)) {
+            throw new Error("The status response contains an invalid issue.");
+          }
+          issueNumbers.add(issue.number);
+          for (const item of issue.acceptance) {
+            if (!item || typeof item !== "object" || Array.isArray(item) ||
+                !validText(item.id) || !validText(item.label) || !isOneOf(item.status, acceptanceStates)) {
+              throw new Error("The status response contains an invalid acceptance item.");
+            }
+          }
+          for (const stage of issue.stages) {
+            if (!stage || typeof stage !== "object" || Array.isArray(stage) ||
+                !validText(stage.id) || !validText(stage.label) ||
+                !isOneOf(stage.status, stageStatuses) || !isOneOf(stage.gate, gateStates) ||
+                !isOneOf(stage.handoffStatus, ["none", "valid", "unverified"]) ||
+                !Object.prototype.hasOwnProperty.call(stage, "acceptedHandoff") ||
+                (stage.warning !== undefined && !validText(stage.warning)) ||
+                (stage.acceptedHandoff !== null &&
+                  (!stage.acceptedHandoff || typeof stage.acceptedHandoff !== "object" || Array.isArray(stage.acceptedHandoff)))) {
+              throw new Error("The status response contains an invalid stage.");
+            }
+          }
+        }
+        const workerIds = new Set();
+        for (const worker of data.workers) {
+          if (!worker || typeof worker !== "object" || Array.isArray(worker) ||
+              !validText(worker.id) || workerIds.has(worker.id) ||
+              !validText(worker.name) || !roles.some((role) => role.id === worker.agent) ||
+              !validText(worker.role) ||
+              (worker.issue !== null && (!Number.isSafeInteger(worker.issue) || worker.issue <= 0)) ||
+              !isOneOf(worker.status, ["idle", "working", "waiting", "blocked", "paused", "done"]) ||
+              !validText(worker.currentTask) || !validText(worker.blocker) ||
+              !validText(worker.nextAction) || !validDate(worker.updatedAt)) {
+            throw new Error("The status response contains an invalid worker.");
+          }
+          workerIds.add(worker.id);
+        }
+        return data;
+      }
+
+      function ageText(value, now) {
+        if (!validDate(value)) return "Update time unavailable";
+        const elapsed = now - Date.parse(value);
+        if (elapsed < 0) return "Timestamp is in the future";
+        if (elapsed < 60 * 1000) return "Updated less than a minute ago";
+        const minutes = Math.floor(elapsed / 60000);
+        if (minutes < 60) return "Updated " + minutes + (minutes === 1 ? " minute ago" : " minutes ago");
+        const hours = Math.floor(minutes / 60);
+        if (hours < 24) return "Updated " + hours + (hours === 1 ? " hour ago" : " hours ago");
+        const days = Math.floor(hours / 24);
+        return "Updated " + days + (days === 1 ? " day ago" : " days ago");
+      }
+
+      function workerIsStale(worker, now) {
+        return (worker.status === "working" || worker.status === "waiting" || worker.status === "blocked") &&
+          now - Date.parse(worker.updatedAt) > HEARTBEAT_LIMIT;
+      }
+
+      function drawSprite(agentRole) {
+        const sprite = node("span", "sprite");
+        sprite.setAttribute("aria-hidden", "true");
+        for (const row of agentRole.sprite) {
+          for (const color of row) {
+            const pixel = node("span", color === "." ? "pixel empty" : "pixel " + color);
+            sprite.appendChild(pixel);
+          }
+        }
+        return sprite;
+      }
+
+      function drawCodingScene() {
+        const scene = node("span", "coder-scene");
+        scene.setAttribute("aria-hidden", "true");
+        const head = node("span", "coder-head");
+        head.append(node("span", "coder-hair"), node("span", "coder-eyes"));
+        const monitor = node("span", "coder-monitor");
+        const screen = node("span", "coder-screen");
+        screen.append(node("span", "terminal-line"), node("span", "terminal-cursor"));
+        monitor.appendChild(screen);
+        const arms = node("span", "coder-arms");
+        arms.appendChild(node("span", "coder-hands"));
+        scene.append(
+          node("span", "coder-chair"),
+          node("span", "coder-legs"),
+          node("span", "coder-neck"),
+          node("span", "coder-torso"),
+          head,
+          arms,
+          monitor,
+          node("span", "coder-keyboard"),
+          node("span", "coder-desk")
+        );
+        return scene;
+      }
+
+      function renderAgentCards() {
+        const workingFragment = document.createDocumentFragment();
+        const rosterFragment = document.createDocumentFragment();
+        const workers = currentSnapshot ? currentSnapshot.workers : [];
+        const now = Date.now();
+        let workingCount = 0;
+
+        for (const worker of workers) {
+          const person = roles.find((role) => role.id === worker.agent);
+          const card = node("article", "agent-card");
+          card.style.setProperty("--agent-accent", person.accent);
+          card.setAttribute("aria-label", worker.name + ", " + worker.id + ", " + worker.role + ", " + stateLabel(worker, now) + ".");
+          card.dataset.workerId = worker.id;
+          card.dataset.agentId = worker.agent;
+          const isFresh = !feedUnavailable && !workerIsStale(worker, now);
+          const isWorking = isFresh && worker.status === "working";
+          const isWaiting = isFresh && worker.status === "waiting";
+          if (isWorking) card.classList.add("is-working");
+          if (isWaiting) card.classList.add("is-waiting");
+
+          const topLine = node("span", "agent-topline");
+          topLine.append(node("span", "", worker.id));
+          topLine.append(node("span", "", "FIELD UNIT"));
+          card.appendChild(topLine);
+
+          const visualRow = node("span", "agent-visual-row");
+          const avatar = node("span", "agent-avatar");
+          if (isWorking) {
+            avatar.classList.add("is-working");
+            avatar.appendChild(drawCodingScene());
+          } else {
+            avatar.appendChild(drawSprite(person));
+          }
+          visualRow.appendChild(avatar);
+          const taskText = worker.currentTask.trim()
+            ? worker.currentTask
+            : "No current task reported.";
+          const bubble = node("span", "agent-bubble");
+          bubble.title = taskText;
+          bubble.setAttribute("aria-label", "Current task: " + taskText);
+          bubble.appendChild(node("span", "agent-bubble-text", taskText));
+          visualRow.appendChild(bubble);
+          card.appendChild(visualRow);
+          card.appendChild(node("span", "agent-name", worker.name));
+          card.appendChild(node("span", "agent-role", worker.role));
+          if (worker.issue !== null) {
+            card.appendChild(node("span", "agent-assignment", "Issue #" + worker.issue));
+          }
+          if (worker.blocker) {
+            card.appendChild(node("span", "agent-detail blocker", "Blocker: " + worker.blocker));
+          }
+          if (worker.nextAction) {
+            card.appendChild(node("span", "agent-detail", "Next: " + worker.nextAction));
+          }
+
+          const state = node("span", "agent-state");
+          state.classList.add(worker.status);
+          if (workerIsStale(worker, now)) {
+            state.classList.add("stale");
+            state.textContent = statusLabels[worker.status] + " · stale";
+          } else {
+            state.textContent = statusLabels[worker.status];
+          }
+          card.appendChild(state);
+          card.appendChild(node("span", "agent-updated", ageText(worker.updatedAt, now)));
+          if (isWorking) {
+            workingFragment.appendChild(card);
+            workingCount += 1;
+          } else {
+            rosterFragment.appendChild(card);
+          }
+        }
+
+        elements.workingGrid.replaceChildren(workingFragment);
+        elements.workingEmpty.textContent = workers.length === 0
+          ? "No workers are currently reported by the tracker."
+          : "No fresh workers currently working.";
+        elements.workingEmpty.hidden = workingCount > 0;
+        const rosterCount = rosterFragment.childElementCount;
+        elements.agentGrid.replaceChildren(rosterFragment);
+        elements.rosterEmpty.hidden = workers.length === 0 || rosterCount > 0;
+      }
+
+      function stateLabel(worker, now) {
+        if (workerIsStale(worker, now)) return statusLabels[worker.status] + ", stale heartbeat";
+        return statusLabels[worker.status];
+      }
+
+      function renderAcceptance(issue, container) {
+        const fragment = document.createDocumentFragment();
+        const counts = { complete: 0, in_progress: 0, blocked: 0, pending: 0 };
+        for (const item of issue.acceptance) {
+          counts[item.status] += 1;
+          const li = node("li", "acceptance-item");
+          const mark = node("span", "checkmark" + (item.status === "complete" ? "" : " open"), item.status === "complete" ? "✓" : "·");
+          mark.setAttribute("aria-hidden", "true");
+          li.append(mark, node("span", "acceptance-label", item.label), node("span", "tag " + item.status, item.status.replace("_", " ")));
+          fragment.appendChild(li);
+        }
+        if (issue.acceptance.length === 0) {
+          const li = node("li", "acceptance-item");
+          li.append(node("span", "checkmark open", "·"), node("span", "acceptance-label", "No acceptance criteria reported."), node("span", "tag pending", "None"));
+          fragment.appendChild(li);
+        }
+        const remaining = issue.acceptance.length - counts.complete;
+        container.list.replaceChildren(fragment);
+        container.list.setAttribute("aria-label", "Acceptance criteria: " + counts.complete + " complete, " + remaining + " remaining");
+        container.summary.textContent = counts.complete + " complete · " + remaining + " remaining";
+        container.completionNumber.textContent = counts.complete + " / " + issue.acceptance.length;
+        container.completionCaption.textContent = counts.complete === 1 ? "objective cleared" : "objectives cleared";
+        container.completionBreakdown.textContent =
+          "Pending work: " + (counts.pending + counts.in_progress + counts.blocked) +
+          " · In progress: " + counts.in_progress +
+          " · Blocked: " + counts.blocked +
+          " · Pending: " + counts.pending;
+      }
+
+      function renderStages(stages, container) {
+        const fragment = document.createDocumentFragment();
+        for (let index = 0; index < stages.length; index += 1) {
+          const stage = stages[index];
+          const item = node("li", "stage " + stage.status);
+          item.appendChild(node("span", "stage-index", "STAGE " + String(index + 1).padStart(2, "0")));
+          item.appendChild(node("span", "stage-title", stage.label));
+          const footer = node("span", "stage-footer");
+          footer.appendChild(node("span", "stage-state", stage.status.replace("_", " ")));
+          const gate = node("span", "gate-state " + (stage.handoffStatus === "unverified" ? "unverified" : stage.gate.toLowerCase()),
+            stage.handoffStatus === "unverified" ? "Gate withheld · unverified" : "Gate · " + stage.gate);
+          footer.appendChild(gate);
+          item.appendChild(footer);
+          if (stage.handoffStatus === "unverified") {
+            const warning = stage.warning || "Reported " + stage.gate + " is not accepted because the handoff could not be verified.";
+            item.appendChild(node("p", "handoff-warning", warning));
+          }
+          fragment.appendChild(item);
+        }
+        if (stages.length === 0) {
+          const item = node("li", "stage");
+          item.append(node("span", "stage-index", "--"), node("span", "stage-title", "No stages reported."), node("span", "stage-state", "None"));
+          fragment.appendChild(item);
+        }
+        container.replaceChildren(fragment);
+      }
+
+      function createIssuePanel(issue) {
+        const panel = node("article", "issue-report");
+        panel.dataset.issueNumber = issue.number;
+        panel.setAttribute("aria-label", "Issue #" + issue.number + ": " + issue.title);
+        const heading = node("div", "issue-heading");
+        heading.append(
+          node("div", "section-kicker", "Tracked issue #" + issue.number),
+          node("h2", "", issue.title),
+          node("p", "issue-goal", issue.goal)
+        );
+        const hero = node("div", "hero issue-hero");
+        hero.appendChild(heading);
+        panel.appendChild(hero);
+
+        const acceptanceSection = node("section", "");
+        const acceptanceHeading = node("div", "section-heading");
+        const acceptanceTitle = node("div", "");
+        acceptanceTitle.append(
+          node("div", "section-kicker", "Quest checklist"),
+          node("h3", "issue-subheading", "Acceptance progress")
+        );
+        const acceptanceSummary = node("span", "section-note", "Awaiting tracker data");
+        acceptanceHeading.append(acceptanceTitle, acceptanceSummary);
+        const acceptanceLayout = node("div", "panel acceptance-layout");
+        const acceptanceList = node("ul", "acceptance-list");
+        acceptanceList.setAttribute("aria-label", "Acceptance criteria for issue #" + issue.number);
+        const completion = node("div", "completion-card");
+        const completionNumber = node("span", "completion-number");
+        const completionCaption = node("span", "completion-caption");
+        const completionBreakdown = node("p", "completion-breakdown");
+        completion.append(
+          node("span", "micro-label", "Objectives cleared"),
+          completionNumber,
+          completionCaption,
+          completionBreakdown
+        );
+        acceptanceLayout.append(acceptanceList, completion);
+        acceptanceSection.append(acceptanceHeading, acceptanceLayout);
+        panel.appendChild(acceptanceSection);
+        renderAcceptance(issue, {
+          list: acceptanceList,
+          summary: acceptanceSummary,
+          completionNumber,
+          completionCaption,
+          completionBreakdown
+        });
+
+        const stageSection = node("section", "stage-section");
+        const stageHeading = node("div", "section-heading");
+        const stageTitle = node("div", "");
+        stageTitle.append(
+          node("div", "section-kicker", "Milestone route"),
+          node("h3", "issue-subheading", "Stage & gate timeline")
+        );
+        stageHeading.append(stageTitle, node("span", "section-note", "Gate result follows each stage"));
+        const timeline = node("ol", "timeline");
+        timeline.setAttribute("aria-label", "Workflow stages for issue #" + issue.number);
+        stageSection.append(stageHeading, timeline);
+        panel.appendChild(stageSection);
+        renderStages(issue.stages, timeline);
+        return panel;
+      }
+
+      function renderTrackerMeta() {
+        if (currentSnapshot) {
+          elements.updatedAt.textContent = ageText(currentSnapshot.updatedAt, Date.now());
+          if (feedUnavailable) {
+            elements.bannerMessage.textContent = lastError + " Last good tracker update: " + elements.updatedAt.textContent + ".";
+          }
+        } else {
+          elements.updatedAt.textContent = "No tracker report received";
+        }
+      }
+
+      function renderSnapshot() {
+        const snapshot = currentSnapshot;
+        elements.cycleId.textContent = snapshot.cycleId;
+        elements.controlState.textContent = snapshot.controlState.replaceAll("_", " ");
+        elements.repository.textContent = snapshot.repository;
+        elements.branch.textContent = snapshot.branch;
+        elements.nextAction.textContent = snapshot.nextAction;
+        elements.issuesSummary.textContent = snapshot.issues.length + (snapshot.issues.length === 1 ? " issue reported" : " issues reported");
+        const issuePanels = document.createDocumentFragment();
+        for (const issue of snapshot.issues) {
+          issuePanels.appendChild(createIssuePanel(issue));
+        }
+        if (snapshot.issues.length === 0) {
+          issuePanels.appendChild(node("p", "empty-state", "No issues are currently reported by the tracker."));
+        }
+        elements.issues.replaceChildren(issuePanels);
+        renderTrackerMeta();
+        renderAgentCards();
+      }
+
+      function showConnectionError(message) {
+        feedUnavailable = true;
+        lastError = message;
+        elements.banner.hidden = false;
+        elements.banner.classList.add("error");
+        elements.bannerTitle.textContent = currentSnapshot ? "Tracker unavailable · showing last good report" : "Tracker unavailable";
+        elements.bannerMessage.textContent = message;
+        renderTrackerMeta();
+        renderAgentCards();
+      }
+
+      async function refreshStatus() {
+        if (requestInFlight) return;
+        requestInFlight = true;
+        elements.refresh.disabled = true;
+        elements.refresh.textContent = "Loading…";
+        try {
+          const response = await fetch("/api/status", {
+            method: "GET",
+            headers: { Accept: "application/json" },
+            cache: "no-store"
+          });
+          if (!response.ok) throw new Error("The local status API returned HTTP " + response.status + ".");
+          let body;
+          try {
+            body = await response.json();
+          } catch {
+            throw new Error("The local status API did not return valid JSON.");
+          }
+          currentSnapshot = validateSnapshot(body);
+          feedUnavailable = false;
+          lastError = "";
+          renderSnapshot();
+          elements.banner.hidden = true;
+        } catch (error) {
+          const message = error instanceof Error ? error.message : "An unexpected error prevented the status refresh.";
+          showConnectionError(message);
+        } finally {
+          requestInFlight = false;
+          elements.refresh.disabled = false;
+          elements.refresh.textContent = "Refresh";
+        }
+      }
+
+      elements.refresh.addEventListener("click", refreshStatus);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") refreshStatus();
+      });
+      window.setInterval(() => {
+        if (currentSnapshot) {
+          renderTrackerMeta();
+          renderAgentCards();
+        }
+      }, 30000);
+      window.setInterval(refreshStatus, 300000);
+
+      renderAgentCards();
+      refreshStatus();
+    })();
+  </script>
+</body>
+</html>

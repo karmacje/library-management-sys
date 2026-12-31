@@ -33,10 +33,10 @@ agent performed the reported work.
 
 The workflow updates the checkpoint and projection when state changes and at
 least every five minutes while reporting active work. The page polls the API
-every 30 seconds, refreshes when a hidden tab becomes visible, and also has a
-manual Refresh button. Active workers are marked stale after ten minutes
-without a heartbeat; stale data is never converted into an idle or successful
-result.
+every five minutes, refreshes when a hidden tab becomes visible, and also has a
+manual Refresh button. Its 30-second local repaint updates heartbeat ages
+between requests. Active workers are marked stale after ten minutes without a
+heartbeat; stale data is never converted into an idle or successful result.
 
 The server performs local, read-only file access on each `GET /api/status`
 request. It does not use manual snapshots, historical reports, process
@@ -47,9 +47,16 @@ files remain ignored and uncommitted.
 
 ## Dashboard
 
-Fresh working agents appear in a separate “Working now” group; the remaining
-agents appear below. Each character has a non-clickable pixel speech bubble
-beside them showing their reported current task. Fresh workers type at a tiny
-pixel desk with a monitor and keyboard, and fresh waiting agents have
+Each reported issue has its own goal, acceptance checklist, and stage/gate
+panel. Only explicitly reported workers are shown, with their issue association
+when present; an empty tracker has explicit no-issues and no-workers states.
+The worker character style follows its canonical `agent` role, not its unique
+assignment ID. If a refresh fails, the last good report remains under a
+prominent error banner and active animations stop until a valid report arrives.
+
+Fresh working workers appear in a separate “Working now” group; the remaining
+reported workers appear below. Each character has a non-clickable pixel speech
+bubble beside them showing their reported current task. Fresh workers type at a
+tiny pixel desk with a monitor and keyboard, and fresh waiting agents have
 role-specific idle motions. Stale and other inactive states stay still, and
 reduced-motion preferences disable the animations.
