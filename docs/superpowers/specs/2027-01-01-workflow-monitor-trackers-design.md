@@ -37,6 +37,24 @@ projection includes worker identity/name, role, issue, status, current task,
 blocker, next action, and `updated_at`. It may include multiple workers for a
 role when issues or helper slots run in parallel.
 
+For control-state visibility only, the server also reads the current
+human-readable checkpoint summary in
+`docs/agents/issue-automation-progress.md`. It reads only the cycle ID and
+recognized `Control state` value from the initial summary block; it does not
+parse historical entries or derive issue, stage, worker, task, or activity
+data. This checkpoint-only state is labeled with its source and has no
+freshness timestamp. It is not a substitute for the marked machine-readable
+block or the generated projection.
+
+The initial summary block is the first consecutive nonblank block after the
+`# Issue automation checkpoint` heading. The reader requires exactly one
+`- Cycle: \`<cycle-id>\`` line and exactly one
+`- Control state: \`<state>\`` line in that block. The cycle ID must pass the
+same path-safe validation as the machine-readable checkpoint, and the state
+must be one of the control-state enum values above. Missing, duplicate, or
+invalid values make only the control-state response unavailable; the reader
+never searches later checkpoint history for a substitute.
+
 The projection has `schema_version: 1`, `cycle_id`, `repository`, `branch`,
 `control_state`, `updated_at`, `issues`, and `workers`. `control_state` is one
 of `RUNNING`, `PAUSED_USER`, `PAUSED_CREDITS`, `BLOCKED_MANUAL`, or `COMPLETE`.
@@ -68,17 +86,37 @@ monitor must never independently promote a handoff or authorize a gate.
 
 The loopback Node server reads the checkpoint, projection, and referenced
 handoffs from the repository root. It accepts no arbitrary file paths and
-exposes no write endpoint. The dashboard fetches the latest report on initial
-load, on manual refresh, when a hidden tab becomes visible, and every five
-minutes.
+exposes no write endpoint. `GET /api/status` remains strict and returns an
+explicit unavailable response when the marked checkpoint or projection is
+missing or malformed. A separate read-only `GET /api/control-state` returns
+`schemaVersion: 1`, the recognized `cycleId` and `controlState`, and the
+constant source `human_checkpoint` from the current human-readable checkpoint
+summary. It includes no freshness timestamp and returns HTTP 503 when no valid
+current control state can be read. It does not return or infer worker or issue
+data. Both endpoints retain the same loopback, Host/Origin, GET-only, and
+no-cache protections.
+
+When `/api/status` returns tracker-unavailable, the dashboard also requests
+`/api/control-state` as part of the same initial, manual, visibility, and
+five-minute refresh lifecycle. Other status data remains unavailable until a
+valid generated projection arrives.
 
 The UI displays the reported cycle/control state, issue goal and acceptance,
 stage/gate progress, accepted handoff references, and one character per
-reported worker. Speech bubbles continue to show the reported current task
-without click interaction. Fresh `working` workers use the animated coder
-scene; fresh `waiting` workers use their role-specific idle animation. Stale,
-blocked, paused, idle, and done workers remain still. Existing reduced-motion
-preferences disable all animation.
+reported worker. If no worker projection is available or its `workers` array
+is empty, the UI shows the five known role characters as a static roster
+labeled “No active report”; these placeholders have no assignment, task, or
+worker status. Speech bubbles show that no task report is available and remain
+non-interactive. A recognized checkpoint-only control state is labeled as
+checkpoint data with freshness unknown. A valid generated projection takes
+precedence.
+
+Fresh `working` workers use the animated coder scene and fresh `waiting`
+workers use their role-specific idle animation only when the control state is
+`RUNNING`. Any paused, blocked, or complete control state suppresses active
+animations, including when a recent worker report still says `working` or
+`waiting`. Stale, blocked, paused, idle, and done workers remain still.
+Existing reduced-motion preferences disable all animation.
 
 Freshness is based on each worker's `updated_at`. Active reports older than ten
 minutes are marked stale and cannot trigger working/waiting animations. The UI
@@ -86,8 +124,12 @@ may show the last reported task with an explicit stale label, but must not
 present it as current activity.
 
 If the checkpoint or projection is missing or malformed, the API returns an
-explicit unavailable response and the UI shows a tracker error; it may retain
-the last valid screen only with a prominent stale/unavailable warning. If a
+explicit unavailable response and the UI shows a tracker error. The separate
+control-state response may still show a recognized value from the current
+human-readable checkpoint summary, clearly labeled as untimestamped
+checkpoint data; the UI must not treat it as a worker report or a successful
+status snapshot. It may retain the last valid screen only with a prominent
+stale/unavailable warning. If a
 referenced handoff is missing, malformed, stale, or mismatched, only its stage
 is unverified and visibly warned. The monitor does not fall back to
 `data/status.json`, the example snapshot, historical Markdown reports, or a
@@ -128,6 +170,12 @@ Focused automated tests must cover:
 - missing tracker files returning an explicit unavailable/error state without
   a fallback to the legacy snapshot;
 - API refreshes reading updated project tracker content.
+- control-state-only parsing from the current checkpoint summary, with no
+  historical-line or worker-state inference;
+- paused control state remaining visible without a generated projection, while
+  static roster placeholders never claim active worker reports;
+- suppression of working and waiting animations whenever global control state
+  is not `RUNNING`, even if an explicit worker timestamp is fresh.
 
 Browser acceptance must retain the existing pixel scene, speech bubbles,
 working/roster grouping, role-specific waiting animations, non-clickable
