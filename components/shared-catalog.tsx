@@ -146,11 +146,11 @@ export function SharedCatalog() {
       <div className="page-heading"><div><div className="eyebrow">SHARED LIBRARY</div><h1>Shared Catalog</h1><p>{data ? `Signed in as ${data.member.email}.` : "Invitation-only email/password access for your library."}</p></div>
         {data && <Button variant="outline" disabled={refreshing} onClick={() => invalidate()}><RefreshCw size={16} />Refresh Catalog</Button>}
       </div>
-      {extractionIdentity && <ConnectedExtraction key={extractionIdentity} />}
+      {extractionIdentity && <ConnectedExtraction key={extractionIdentity} onSaved={() => setRevision((value) => value + 1)} />}
       {problem && <p className="error-text" role="alert">{problem.error}</p>}
       {phase === "loading" && <p role="status">{busy ? "Updating your session…" : "Checking shared Catalog access…"}</p>}
       {data && phase === "ready" ? <>
-        <p className="info-note">These records come from the shared database. Corrections, labelled sample contributions, and Admin taxonomy changes persist. Cover extraction is available below; classification, automatic scan saves, and imports follow in later tickets.</p>
+        <p className="info-note">These records come from the shared database. Corrections, labelled sample contributions, Admin taxonomy changes, and automatically saved cover scans persist. Legacy imports follow in a later ticket.</p>
         <CatalogMutations taxonomy={data.taxonomy} onSaved={() => setRevision((value) => value + 1)} />
         {data.member.role === "admin" && <TaxonomyAdmin taxonomy={data.taxonomy} onSaved={() => { setFilters(defaultCatalogFilters); setRevision((value) => value + 1); }} />}
         <section className="catalog-summary" aria-label="Catalog totals">

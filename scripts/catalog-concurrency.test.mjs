@@ -59,6 +59,25 @@ test('independent PostgreSQL sessions serialize receipts and matching contributi
   await a.query('rollback');
   assert.equal((await observer.query("select copies from public.books where title='Concurrent Book'")).rows[0].copies,4);
   assert.equal((await observer.query('select count(*)::integer as count from public.contribution_receipts')).rows[0].count,4);
+ // A scan save waits for an in-flight category rename and then lands in the
+  // renamed destination; waiting on a deletion reports it instead.
+  await observer.query('drop trigger fail_history on public.catalog_history');
+  const admin=c=>c.query("select set_config('request.jwt.claim.sub',$1,true)",[users.admin.id]);
+  const subgenre='00000000-0000-4000-8000-000000000023';
+  const scan=(receipt,title)=>b.query('select public.contribute_scan($1,$2) as result',[libraryId,{receipt,title,author:'',publisher:'',subgenreId:subgenre}]);
+  async function race(change,receipt,title){
+   await begin(a);await admin(a);await a.query('select public.mutate_taxonomy($1,$2)',[libraryId,{genreId:'00000000-0000-4000-8000-000000000020',...change}]);
+   await begin(b);const pending=scan(receipt,title).then(r=>r.rows[0].result,error=>error);
+   let waiting=false;
+   for(let i=0;i<100&&!waiting;i++){waiting=(await observer.query('select pg_blocking_pids($1) as blockers',[pids[1]])).rows[0].blockers.includes(pids[0]);if(!waiting)await new Promise(resolve=>setTimeout(resolve,20));}
+   assert.equal(waiting,true,'scan save must wait for the taxonomy change');
+   await a.query('commit');const outcome=await pending;await b.query(outcome instanceof Error?'rollback':'commit');return outcome;
+  }
+  const renamed=await race({action:'renameSub',subName:'Genre Fiction',name:'Renamed Genre Fiction'},'30000000-0000-4000-8000-000000000095','Renamed Race');
+  assert.equal(renamed.book.subgenre_id,subgenre);
+  const deleted=await race({action:'deleteSub',subName:'Renamed Genre Fiction',replacementGenreId:'00000000-0000-4000-8000-000000000020',replacementSub:'Manga'},'30000000-0000-4000-8000-000000000096','Deleted Race');
+  assert.equal(deleted.code,'LK001');
+  assert.equal((await observer.query("select count(*)::integer as count from public.books where title='Deleted Race'")).rows[0].count,0);
  } finally {
   await Promise.allSettled(clients.map(c=>c.query('rollback')));
   await Promise.allSettled(clients.map(c=>c.end()));

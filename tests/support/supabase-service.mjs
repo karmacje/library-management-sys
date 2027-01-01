@@ -24,6 +24,65 @@ function reply(response, status, body) {
   response.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
   response.end(body === undefined ? undefined : JSON.stringify(body));
 }
+// Gemini stub at the provider boundary: the application's real SDK calls land
+// here (GOOGLE_GEMINI_BASE_URL), so no live quota or key is ever used.
+let script = { covers: [], destinations: {}, quota: 0, hold: false, onClassify: [] };
+let calls = [];
+let release = () => {};
+async function gemini(url, request, response, input) {
+  if (url.pathname === "/__test/gemini") {
+    if (request.method === "GET") return reply(response, 200, calls), true;
+    script = { covers: [], destinations: {}, quota: 0, hold: false, onClassify: [], ...input };
+    calls = []; release();
+    return reply(response, 200, {}), true;
+  }
+  if (url.pathname === "/__test/gemini/release") { script.hold = false; release(); return reply(response, 200, {}), true; }
+  if (url.pathname === "/__test/taxonomy") {
+    for (const change of input.changes) await changeTaxonomy(change);
+    return reply(response, 200, {}), true;
+  }
+  if (url.pathname === "/__test/contribute") {
+    await asUser(db, users.admin.id, "select public.contribute_scan($1,$2)", [library, { receipt: randomUUID(), author: "", publisher: "", ...input }]);
+    return reply(response, 200, {}), true;
+  }
+  const model = url.pathname.match(/\/models\/([^/]+):generateContent$/)?.[1];
+  if (!model) return false;
+  if (request.headers["x-goog-api-key"] !== "fixture-gemini-key") return reply(response, 403, {}), true;
+  const parts = input.contents[0].parts;
+  const images = parts.filter((part) => part.inlineData).length;
+  let items;
+  if (images) {
+    calls.push({ kind: "extract", model, images });
+    items = parts.filter((part) => part.text?.startsWith("Cover ID: ")).map((part) => {
+      const title = script.covers.shift() ?? "";
+      const confidence = title ? 0.95 : 0.2;
+      return { id: part.text.slice(10), status: title ? "ready" : "unreadable", title, author: "", publisher: "", confidence, fieldConfidence: { title: confidence, author: 0, publisher: 0 } };
+    });
+  } else {
+    const [, snapshot, list] = parts[0].text.match(/Taxonomy snapshot:\n(.*)\nItems:\n(.*)$/s);
+    const requested = JSON.parse(list);
+    const destinations = JSON.parse(snapshot).flatMap((genre) => genre.subgenres.map((sub) => ({ primaryId: genre.id, subgenreId: sub.id, name: sub.name })));
+    calls.push({ kind: "classify", model, images, titles: requested.map((item) => item.title) });
+    if (script.hold) await new Promise((resolve) => { release = resolve; });
+    if (script.quota > 0) {
+      script.quota--;
+      return reply(response, 429, { error: { code: 429, status: "RESOURCE_EXHAUSTED", message: "Quota", details: [{ retryDelay: "1s" }] } }), true;
+    }
+    for (const change of script.onClassify.splice(0)) await changeTaxonomy(change);
+    items = requested.map((item) => {
+      const destination = destinations.find((candidate) => candidate.name === script.destinations[item.title]) ?? destinations[0];
+      return { id: item.id, primaryId: destination.primaryId, subgenreId: destination.subgenreId, confidence: item.title.includes("Uncertain") ? 0.5 : 0.95 };
+    });
+  }
+  return reply(response, 200, { candidates: [{ content: { role: "model", parts: [{ text: JSON.stringify({ items }) }] } }], usageMetadata: { totalTokenCount: 10 } }), true;
+}
+const library = "00000000-0000-4000-8000-000000000001";
+// Taxonomy changes made by "another Admin", addressed by genre name.
+async function changeTaxonomy({ genre, ...change }) {
+  const found = (await db.query("select id from public.genres where name=$1", [genre])).rows[0];
+  await asUser(db, users.admin.id, "select public.mutate_taxonomy($1,$2)", [library, { genreId: found?.id, ...change }]);
+}
+
 const server = http.createServer(async (request, response) => {
   try {
     const url = new URL(request.url, "http://127.0.0.1:54329");
@@ -31,9 +90,10 @@ const server = http.createServer(async (request, response) => {
     let body = "";
     for await (const chunk of request) {
       body += chunk;
-      if (body.length > 4096) return reply(response, 413, {});
+      if (body.length > (url.pathname.includes(":generateContent") ? 12_000_000 : 262_144)) return reply(response, 413, {});
     }
     const input = body ? JSON.parse(body) : {};
+    if (await gemini(url, request, response, input)) return;
     if (url.pathname === "/__test/unavailable" && request.method === "POST") {
       unavailable = input.enabled === true;
       return reply(response, 200, {});
@@ -100,6 +160,8 @@ const server = http.createServer(async (request, response) => {
       const operations = {
         mutate_taxonomy: ["select public.mutate_taxonomy($1,$2) as result", [input.p_library,input.p_input]],
         mutate_catalog: ["select public.mutate_catalog($1,$2) as result", [input.p_library,input.p_input]],
+        read_processing_context: ["select public.read_processing_context($1,$2) as result", [input.p_library,JSON.stringify(input.p_items ?? [])]],
+        contribute_scan: ["select public.contribute_scan($1,$2) as result", [input.p_library,input.p_input]],
         read_membership_admin: ["select public.read_membership_admin($1) as result", [input.p_library]],
         prepare_staff_invitation: ["select public.prepare_staff_invitation($1,$2) as result", [input.p_library,input.p_email]],
         finish_invitation_delivery: ["select public.finish_invitation_delivery($1,$2,$3) as result", [input.p_library,input.p_invitation,input.p_delivery]],
